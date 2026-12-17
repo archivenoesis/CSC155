@@ -49,7 +49,7 @@ export const EssayPracticeView: React.FC<EssayPracticeViewProps> = ({
           OS Essay Practice &amp; Rubric Checklists
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-600 dark:text-slate-300">
-          Practice drafting structured written exam responses across Chapters 1–7 and grade
+          Practice drafting structured written exam responses across Chapters 1–12 and grade
           yourself against key concept checkpoints.
         </p>
 

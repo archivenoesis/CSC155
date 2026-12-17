@@ -72,6 +72,36 @@ const TOPICS_OVERVIEW: { id: TopicId; chapters: string; focus: string }[] = [
     focus:
       'Bounded-Buffer (mutex/empty/full & wait ordering), First vs. Second Readers–Writers, Dining Philosophers deadlock & monitor solution, Windows dispatcher objects, Linux spinlocks & seqlocks, POSIX named/unnamed semaphores & condvars, Java synchronized & ReentrantLock, and STM/HTM.',
   },
+  {
+    id: 'ch8',
+    chapters: 'OSC Ch 8 · Deadlocks (Unit 4)',
+    focus:
+      'Four necessary deadlock conditions (mutual exclusion, hold and wait, no preemption, circular wait), livelock vs. deadlock, resource-allocation & wait-for graphs, lock ordering, Banker’s safety & resource-request algorithms, detection, and termination/preemption recovery.',
+  },
+  {
+    id: 'ch9',
+    chapters: 'OSC Ch 9 · Main Memory (Unit 5 · Part A)',
+    focus:
+      'Base/limit hardware protection, compile/load/execution address binding, MMU dynamic relocation, contiguous allocation (first/best/worst fit), 50-percent rule, external vs. internal fragmentation, compaction, paging hardware, TLB hit/miss EAT, hierarchical/hashed/inverted page tables, and swapping.',
+  },
+  {
+    id: 'ch10',
+    chapters: 'OSC Ch 10 · Virtual Memory (Unit 5 · Part B)',
+    focus:
+      'Demand paging, 6-step page-fault handling, effective access time slowdown, copy-on-write & vfork, FIFO & Belady’s anomaly, OPT, LRU & Second-Chance (Clock) enhanced (ref, modify), equal/proportional frame allocation, global vs. local replacement, thrashing, working-set & PFF, and buddy/slab kernel allocators.',
+  },
+  {
+    id: 'ch11',
+    chapters: 'OSC Ch 11 · Mass-Storage Structure (Unit 5 · Part C)',
+    focus:
+      'HDD geometry (platters/tracks/sectors/cylinders, seek + rotational latency), NAND flash SSDs (FTL, garbage collection, over-provisioning, wear leveling, write amplification, DWPD), FCFS/SCAN/C-SCAN & Linux Deadline/CFQ/NOOP, ECC & formatting, MBR boot blocks, sector sparing/slipping, swap space, NAS/SAN/iSCSI/cloud, and RAID 0/1/4/5/6/0+1/1+0.',
+  },
+  {
+    id: 'ch12',
+    chapters: 'OSC Ch 12 · I/O Systems (Unit 5 · Part C)',
+    focus:
+      'PCIe buses & host/device controllers, memory-mapped I/O & status/control/data registers, polling vs. interrupts (FLIH/SLIH, maskable/nonmaskable), DMA & DVMA, block/char/socket interfaces, select() & vectored scatter-gather I/O, nonblocking vs. async I/O, double buffering & copy semantics, caching vs. spooling, STREAMS, and power collapse/wakelocks.',
+  },
 ];
 
 const ALGS: SchedAlg[] = ['FCFS', 'SJF', 'SRTF', 'PNP', 'PP', 'RR'];
@@ -97,12 +127,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       {/* Hero Header */}
       <section className="border-b border-slate-200 pb-6 dark:border-slate-800">
         <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          Silberschatz Operating System Concepts (10th Ed.) · Topics 1, 2.1, 2.2 &amp; 3 (Units 1–3) · Chapters 1–7
+          Silberschatz Operating System Concepts (10th Ed.) · Units 1–5 · Chapters 1–12
         </p>
         <div className="mt-2 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
           <div className="min-w-0">
             <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-50">
-              Lessons, Practice &amp; Exam Prep Across Chapters 1–7
+              Lessons, Practice &amp; Exam Prep Across Chapters 1–12
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               Start from zero prior OS knowledge with all {LESSONS_BANK.length} full plain-English
@@ -204,7 +234,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               Plain-English explanations from first principles, real-world analogies, comparison
-              tables, code traces, and walkthroughs across Chapters 1–7.
+              tables, code traces, and walkthroughs across Chapters 1–12.
             </p>
           </div>
           <button
@@ -228,7 +258,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               Practice close-distractor multiple-choice scenarios or fast &ldquo;what is
-              this?&rdquo; direct-identification multiple-choice drills across Chapters 1–7.
+              this?&rdquo; direct-identification multiple-choice drills across Chapters 1–12.
             </p>
           </div>
           <div className="mt-5 flex flex-col gap-2">
@@ -295,7 +325,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               {ESSAY_BANK.length} Essay Prompts
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-              Practice realistic exam essays across Chapters 1–7 with auto-saved drafts, rubric
+              Practice realistic exam essays across Chapters 1–12 with auto-saved drafts, rubric
               checkpoints, and revealable model answers.
             </p>
           </div>
@@ -314,16 +344,16 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       <section className="rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
           <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
-            Exam Coverage Blueprint (Units 1–3 · Chapters 1–7)
+            Exam Coverage Blueprint (Units 1–5 · Chapters 1–12)
           </h2>
           <div className="flex flex-wrap items-center gap-4">
             <button
               type="button"
-              onClick={() => onNavigate('glossary')}
+              onClick={() => onNavigate('quicksheet')}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 hover:text-sky-800 dark:text-sky-400 dark:hover:text-sky-300"
             >
               <BookOpen className="h-3.5 w-3.5" />
-              <span>Key Terms Glossary ({GLOSSARY_BANK.length})</span>
+              <span>Quick Sheet ({GLOSSARY_BANK.length})</span>
             </button>
             <button
               type="button"
@@ -340,14 +370,29 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             const mcqCount = MCQ_BANK.filter((q) => q.topic === item.id).length;
             const lessonCount = LESSONS_BANK.filter((l) => l.topic === item.id).length;
             const meta = CHAPTER_META[item.id];
+            const isUnit5 =
+              item.id === 'ch9' ||
+              item.id === 'ch10' ||
+              item.id === 'ch11' ||
+              item.id === 'ch12';
             return (
               <div
                 key={item.id}
-                className="grid gap-2 px-5 py-3.5 sm:grid-cols-12 sm:items-start"
+                className={`grid gap-2 px-5 py-3.5 sm:grid-cols-12 sm:items-start ${
+                  isUnit5 ? 'bg-crimson-50/40 dark:bg-crimson-950/15' : ''
+                }`}
               >
                 <div className="min-w-0 sm:col-span-4">
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-400">
-                    {meta.unitShort} · {meta.unitTitle}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`text-[11px] font-semibold uppercase tracking-wider ${
+                        isUnit5
+                          ? 'text-crimson-700 dark:text-crimson-300'
+                          : 'text-sky-700 dark:text-sky-400'
+                      }`}
+                    >
+                      {meta.unitShort} · {meta.unitTitle}
+                    </span>
                   </div>
                   <div className="mt-0.5 font-display text-sm font-bold text-slate-900 dark:text-slate-100">
                     {meta.chapterTitle}

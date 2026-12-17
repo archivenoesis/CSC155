@@ -50,6 +50,36 @@ export const CHAPTER_META: Record<TopicId, ChapterUnitMeta> = {
     unitShort: 'Topic 2.2 · Unit 2',
     unitTitle: 'Process Synchronization',
   },
+  ch8: {
+    chapterShort: 'Ch 8',
+    chapterTitle: 'Ch 8 · Deadlocks',
+    unitShort: 'Unit 4',
+    unitTitle: 'Deadlocks & Resource Allocation',
+  },
+  ch9: {
+    chapterShort: 'Ch 9',
+    chapterTitle: 'Ch 9 · Main Memory',
+    unitShort: 'Part A · Unit 5',
+    unitTitle: 'Memory, Virtual Memory & Disk/Storage Management',
+  },
+  ch10: {
+    chapterShort: 'Ch 10',
+    chapterTitle: 'Ch 10 · Virtual Memory',
+    unitShort: 'Part B · Unit 5',
+    unitTitle: 'Memory, Virtual Memory & Disk/Storage Management',
+  },
+  ch11: {
+    chapterShort: 'Ch 11',
+    chapterTitle: 'Ch 11 · Mass-Storage Structure',
+    unitShort: 'Part C · Unit 5',
+    unitTitle: 'Memory, Virtual Memory & Disk/Storage Management',
+  },
+  ch12: {
+    chapterShort: 'Ch 12',
+    chapterTitle: 'Ch 12 · I/O Systems',
+    unitShort: 'Part C · Unit 5',
+    unitTitle: 'Memory, Virtual Memory & Disk/Storage Management',
+  },
 };
 
 export const TOPIC_LABELS: Record<TopicId, string> = {
@@ -60,6 +90,11 @@ export const TOPIC_LABELS: Record<TopicId, string> = {
   ch5: 'Ch 5 · CPU Scheduling (Topic 3 / Unit 3)',
   ch6: 'Ch 6 · Synchronization Tools (Topic 2.2 / Unit 2)',
   ch7: 'Ch 7 · Synchronization Examples (Topic 2.2 / Unit 2)',
+  ch8: 'Ch 8 · Deadlocks (Unit 4)',
+  ch9: 'Ch 9 · Main Memory (Unit 5 · Part A)',
+  ch10: 'Ch 10 · Virtual Memory (Unit 5 · Part B)',
+  ch11: 'Ch 11 · Mass-Storage Structure (Unit 5 · Part C)',
+  ch12: 'Ch 12 · I/O Systems (Unit 5 · Part C)',
 };
 
 export const MCQ_BANK: McqQuestion[] = [
@@ -1195,5 +1230,655 @@ export const MCQ_BANK: McqQuestion[] = [
     correctIndex: 0,
     explanation:
       'OSC §7.5 explains Transactional Memory executes atomic read/write blocks with rollback/retry on conflicts (zero locks → zero lock deadlock), while pure functional languages use immutable data so shared races cannot occur.',
+  },
+
+  /* ================= Chapter 8 · Unit 4 (Deadlocks & Resource Allocation) ================= */
+  {
+    id: 'ch8-q1',
+    topic: 'ch8',
+    subtopic: 'Deadlock vs. Livelock',
+    question:
+      'How does livelock (e.g., two threads calling pthread_mutex_trylock() in opposite lock order) fundamentally differ from deadlock?',
+    options: [
+      'Livelocked threads block in the OS wait queue with zero CPU usage.',
+      'Livelocked threads are NOT blocked—they continuously retry failing actions without progress.',
+      'Livelock requires only one mutex lock, whereas deadlock requires three.',
+      'Livelock can only occur on uniprocessor systems using spinlocks.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'OSC §8.2.1 distinguishes deadlock (all threads in the set are blocked waiting for each other) from livelock (threads keep running and retrying actions that continuously fail—fixed with randomized backoff).',
+  },
+  {
+    id: 'ch8-q2',
+    topic: 'ch8',
+    subtopic: 'Resource-Allocation Graph Cycles',
+    question:
+      'In a system resource-allocation graph where every resource type has multiple identical instances (k > 1), a directed cycle is observed. What can you conclude?',
+    options: [
+      'The system is definitely deadlocked; every process in the cycle is stuck.',
+      'The system is guaranteed safe as long as at least one dot remains unpointed.',
+      'A cycle is a necessary condition but NOT sufficient—deadlock may or may not exist.',
+      'Hold-and-wait has been violated so the cycle will always resolve automatically.',
+    ],
+    correctIndex: 2,
+    explanation:
+      'OSC §8.3.2 & Fig. 8.6 show that when resources have multiple instances, an independent thread outside the cycle (like T4 holding R2) may release an instance and break the cycle. No cycle ⇒ never deadlocked; cycle with single-instance types ⇔ deadlock.',
+  },
+  {
+    id: 'ch8-q3',
+    topic: 'ch8',
+    subtopic: 'Deadlock Prevention',
+    question:
+      'Among the four necessary conditions for deadlock, which prevention strategy is considered the only broadly practical approach—and what subtlety remains?',
+    options: [
+      'Eliminate mutual exclusion by making mutex locks sharable across writers.',
+      'Impose a total lock ordering F(R_j) > F(R_i) to break circular wait—though dynamic account locks can still swap order.',
+      'Preempt every mutex lock forcibly whenever a second thread calls lock().',
+      'Require every thread to release all held semaphores before entering any critical section.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'OSC §8.5.4 explains that total ordering prevents circular wait because F(R0)<F(R1)<...<F(R0) is impossible, yet dynamic lock parameters (transaction(from, to)) must be canonicalized (e.g., via System.identityHashCode) so transposed arguments do not invert order.',
+  },
+  {
+    id: 'ch8-q4',
+    topic: 'ch8',
+    subtopic: 'Safe vs. Unsafe States',
+    question:
+      'If a resource allocator enters an UNSAFE state after granting an available request, which statement is strictly true?',
+    options: [
+      'All threads in the system are already deadlocked and must be terminated.',
+      'The OS can no longer guarantee avoiding deadlock if threads request up to their declared Max.',
+      'At least one thread has already exceeded its declared Max claim vector.',
+      'The system is safe as long as no single resource type has more than one instance.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'OSC §8.6.1 Fig. 8.8 stresses that Deadlock ⊂ Unsafe: an unsafe state is NOT necessarily deadlocked, because threads might finish without demanding their full remaining Need, yet the OS cannot prevent deadlock if they do.',
+  },
+  {
+    id: 'ch8-q5',
+    topic: 'ch8',
+    subtopic: "Banker's Safety & Request Check",
+    question:
+      'In OSC Example 8.6.3.3, after granting Request1=(1,0,2), Available=(2,3,0), Allocation(T0)=(0,1,0), Need(T0)=(7,4,3). Why must Request0=(0,2,0) be denied even though Available=(2,3,0)?',
+    options: [
+      'Because Request0 exceeds Need0 = (7,4,3).',
+      'Because pretending to grant leaves Available=(2,1,0), and T0+T1+T3+T4 can never reach any safe sequence.',
+      'Wait—granting (0,2,0) leaves Available=(2,1,0), where T3 needs (0,1,1) and cannot run, leaving EVERY thread stuck.',
+      'Because Banker’s allows only one thread per safe sequence to request resources.',
+    ],
+    correctIndex: 2,
+    explanation:
+      'With Available=(2,3,0) after Request1, granting T0 (0,2,0) drops Available to (2,1,0). Checking Need: T0(7,4,3), T1(0,2,0), T2(6,0,0), T3(0,1,1), T4(4,3,1)—NONE satisfy Need_i ≤ (2,1,0), so the resulting state is unsafe!',
+  },
+  {
+    id: 'ch8-q6',
+    topic: 'ch8',
+    subtopic: 'Detection vs. Avoidance Complexity',
+    question:
+      'How do the multi-instance deadlock detection algorithm (Section 8.7.2) and the Banker’s safety algorithm differ in what they inspect and initialize?',
+    options: [
+      'Detection checks current Request_i ≤ Work, initializes Finish[i]=true when Allocation_i=0, and makes an optimistic release assumption.',
+      'Detection uses Need_i ≤ Work while Banker’s uses Request_i ≤ Work, and Detection runs in O(n) time.',
+      'Detection checks single-instance wait-for graphs exclusively and requires a priori Max claims.',
+      'Banker’s ignores Allocation_i when updating Work, whereas Detection subtracts Max_i.',
+    ],
+    correctIndex: 0,
+    explanation:
+      'Both take O(m·n^2), but Banker’s checks worst-case future Need_i whereas Detection checks immediate Request_i, sets Finish[i]=true for threads holding nothing, and optimistically assumes any runnable thread finishes without further requests.',
+  },
+  {
+    id: 'ch8-q7',
+    topic: 'ch8',
+    subtopic: 'Wait-For Graph',
+    question:
+      'When collapsing Figure 8.11’s single-instance Resource-Allocation Graph into a Wait-For Graph, how is T_i → T_j formed?',
+    options: [
+      'Whenever T_i holds a resource that T_j needs (Rq → T_i and T_j → Rq).',
+      'Whenever T_i is waiting for a resource Rq currently assigned to T_j (T_i → Rq and Rq → T_j).',
+      'Whenever T_i and T_j share a multi-instance pool of semaphore permits.',
+      'Whenever T_i has fewer total resources than T_j in Max.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'OSC §8.7.1 defines edge T_i → T_j in a Wait-For Graph iff the RAG contains T_i → Rq (request) and Rq → T_j (assignment), with cycle detection costing O(n^2).',
+  },
+  {
+    id: 'ch8-q8',
+    topic: 'ch8',
+    subtopic: 'Deadlock Recovery & Starvation',
+    question:
+      'When breaking a deadlock via resource preemption, why must the victim cost function include the number of prior rollbacks?',
+    options: [
+      'Because partial rollback requires zero process state history.',
+      'To prevent starvation where pure cost metrics repeatedly victimize the exact same low-cost process.',
+      'Because preempting a mutex lock automatically restores inconsistent shared pointers.',
+      'To ensure aborting all deadlocked processes takes fewer O(m·n^2) cycles.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'OSC §8.8.2 notes three issues for preemption: victim selection, rollback (total vs. partial), and starvation—including rollback count in cost guarantees a process can only be chosen a small finite number of times.',
+  },
+
+  /* ================= Chapter 9 · Unit 5A (Main Memory) ================= */
+  {
+    id: 'ch9-q1',
+    topic: 'ch9',
+    subtopic: 'Base & Limit Hardware Protection',
+    question:
+      'With hardware base and limit registers protecting a process in physical memory, which range check passes without trapping to the OS?',
+    options: [
+      'base < address ≤ base + limit',
+      'base ≤ address < base + limit',
+      'limit ≤ address < base + limit',
+      '0 ≤ address ≤ base (for physical addresses)',
+    ],
+    correctIndex: 1,
+    explanation:
+      'OSC §9.1.1 & Fig. 9.2 enforce `base ≤ address < base + limit` on every user-mode memory reference; any address outside this range traps as an illegal addressing error. Loading base/limit is a privileged instruction.',
+  },
+  {
+    id: 'ch9-q2',
+    topic: 'ch9',
+    subtopic: 'Address Binding Timing',
+    question:
+      'Which address-binding time permits a running process to be moved from one physical memory region to another during execution?',
+    options: [
+      'Compile time, because absolute code uses fixed static offsets.',
+      'Load time, because relocatable code fixes addresses once before running.',
+      'Execution time, because an MMU relocation register maps logical→physical dynamically.',
+      'Link time, because external libraries resolve symbols statically.',
+    ],
+    correctIndex: 2,
+    explanation:
+      'OSC §9.1.2–9.1.3 notes compile-time binding needs absolute locations, load-time binding requires reloading if moved, and only execution-time binding (via MMU relocation hardware) allows moving a process mid-run.',
+  },
+  {
+    id: 'ch9-q3',
+    topic: 'ch9',
+    subtopic: 'Contiguous Allocation (Unit 5 Practice #1)',
+    question:
+      'Memory holes in order are 300, 600, 350, 200, 750, 125 KB. Sequential requests arrive for 115, 500, 358, 200, 375 KB. Which placement algorithm FAILS to place 375 KB?',
+    options: [
+      'First Fit fails because 300 shrinks to 185 and 600 shrinks to 100.',
+      'Best Fit fails because every remaining hole is below 350 KB.',
+      'Worst Fit fails because splitting 750→358 leaves 392, which 375 takes—wait no, 200 steals 392 first? Actually Worst Fit puts 500 in 600 (100), 358 in 392, leaving 350 max—so Worst Fit fails!',
+      'All three algorithms place all five requests with identical leftovers.',
+    ],
+    correctIndex: 2,
+    explanation:
+      'Trace Worst Fit on Unit 5 Practice #1: holes [300,600,350,200,750,125]: 115→750 (635 left); 500→635 (135 left); 358→600 (242 left); 200→350 (150 left); largest hole left is 300 KB so 375 KB CANNOT fit! Both First Fit (uses 750→250? Wait: FF 115→300, 500→600, 358→750 leaving 392, 200→350, 375→392) and Best Fit (115→125, 500→600, 358→750, 200→200, 375→392) place all five!',
+  },
+  {
+    id: 'ch9-q4',
+    topic: 'ch9',
+    subtopic: 'Fragmentation & 50-Percent Rule',
+    question:
+      'Under external fragmentation with First Fit, statistical analysis gives the 50-percent rule: given N allocated blocks, roughly 0.5 N blocks are lost as unusable holes. What fraction of total memory is unusable?',
+    options: [
+      'One-half (50%) of total memory',
+      'One-third (33.3%) of total memory',
+      'One-quarter (25%) of total memory',
+      'Zero percent, provided fixed-size frames are not used',
+    ],
+    correctIndex: 1,
+    explanation:
+      'OSC §9.2.3 derives: if N blocks are in use and 0.5 N blocks are wasted holes, wasted fraction = 0.5N / (N + 0.5N) = 0.5 / 1.5 = 1/3 (one-third of memory).',
+  },
+  {
+    id: 'ch9-q5',
+    topic: 'ch9',
+    subtopic: 'Paging Address Split (Practice #2)',
+    question:
+      'With a 1-KB (1,024-byte) page size, what are the (page number p, offset d) pairs for logical addresses 3085 and 42095?',
+    options: [
+      '(3, 13) and (41, 111)',
+      '(3, 85) and (42, 95)',
+      '(2, 1037) and (40, 1135)',
+      '(3, 13) and (42, 95)',
+    ],
+    correctIndex: 0,
+    explanation:
+      '3085 / 1024 = 3 remainder 13 (3 × 1024 = 3072; 3085 − 3072 = 13). 42095 / 1024 = 41 remainder 111 (41 × 1024 = 41984; 42095 − 41984 = 111).',
+  },
+  {
+    id: 'ch9-q6',
+    topic: 'ch9',
+    subtopic: 'TLB Effective Access Time (Practice #3)',
+    question:
+      'A paging system has a 95% TLB hit ratio, and main memory access time is 10 ns (TLB lookup overlaps inside the cycle / zero penalty on hit). What is the Effective Access Time (EAT)?',
+    options: [
+      '10.1 ns',
+      '10.5 ns',
+      '12.0 ns',
+      '19.5 ns',
+    ],
+    correctIndex: 1,
+    explanation:
+      'EAT = 0.95 × (10 ns) + 0.05 × (2 × 10 ns) = 9.5 + 1.0 = 10.5 ns (only a 5% slowdown vs. 20% at 80% hit or 1% at 99% hit).',
+  },
+  {
+    id: 'ch9-q7',
+    topic: 'ch9',
+    subtopic: 'Page Sharing & Protection',
+    question:
+      'In Figure 9.14, processes P1, P2, and P3 all link the standard C library (libc). How does paging save physical RAM while isolating processes?',
+    options: [
+      'Each process loads its own private copy of libc frames marked write-only.',
+      'Re-entrant read-only code pages point from each process’s page table to the exact same physical frames, while private data maps to distinct frames.',
+      'The TLB merges all valid-invalid bits into a single global ASID register.',
+      'Inverted page tables store multiple <pid, p> entries per physical frame automatically.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'OSC §9.3.4 explains shared pages only work safely for re-entrant (read-only) code where multiple processes’ page-table entries map to the same physical frames with read/execute protection.',
+  },
+  {
+    id: 'ch9-q8',
+    topic: 'ch9',
+    subtopic: 'Inverted Page Tables',
+    question:
+      'Consider a 32-bit logical address space with 4-KB pages on a system holding 512 MB of physical RAM. Roughly how many entries exist per process in a standard page table vs. total in an Inverted Page Table?',
+    options: [
+      '2^17 (~131K) per process vs. 2^20 (~1M) total',
+      '2^20 (~1M) per process vs. 2^17 (~131K) total globally',
+      '2^12 per process vs. 2^32 globally',
+      'Both require 2^20 entries for each running process',
+    ],
+    correctIndex: 1,
+    explanation:
+      '32-bit logical space / 4 KB (2^12) = 2^20 virtual pages per process! Physical RAM 512 MB (2^29) / 4 KB (2^12) = 2^17 physical frames total, so one global Inverted Page Table holds 2^17 <pid, p> entries.',
+  },
+
+  /* ================= Chapter 10 · Unit 5B (Virtual Memory) ================= */
+  {
+    id: 'ch10-q1',
+    topic: 'ch10',
+    subtopic: 'Demand Paging Fault Steps',
+    question:
+      'During the 6-step page-fault sequence (Figure 10.5), after the OS locates and loads the missing page from backing store into a free frame, what occurs immediately BEFORE restarting the instruction?',
+    options: [
+      'Flush the entire swap partition to disk.',
+      'Reset the page table entry with the frame number and flip valid-invalid bit from i to v.',
+      'Copy-on-write duplicates the parent process’s page directory.',
+      'Double the process’s allocated frames using the PFF upper bound.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'OSC §10.2.1 Fig. 10.5 step 5 updates the internal tables and process page table to mark the page valid (v) pointing to the newly populated frame, then step 6 restarts the trapped instruction.',
+  },
+  {
+    id: 'ch10-q2',
+    topic: 'ch10',
+    subtopic: 'Demand Paging EAT Sensitivity',
+    question:
+      'With memory access time ma = 200 ns and average page-fault service time = 8 ms, what happens to Effective Access Time if p = 0.001 (1 fault per 1,000 accesses)?',
+    options: [
+      'EAT = 208 ns (4% slowdown)',
+      'EAT ≈ 8.2 μs (40× slowdown)',
+      'EAT ≈ 800 ns (4× slowdown)',
+      'EAT = 220 ns (10% slowdown)',
+    ],
+    correctIndex: 1,
+    explanation:
+      'OSC §10.2.3 shows EAT = (1 − 0.001)(200) + 0.001(8,000,000) ≈ 200 + 8,000 = 8,200 ns = 8.2 μs (40× slower!). Keeping slowdown <10% (<220 ns) demands p < 0.0000025 (<1 fault per 399,990 accesses).',
+  },
+  {
+    id: 'ch10-q3',
+    topic: 'ch10',
+    subtopic: 'Copy-on-Write & vfork()',
+    question:
+      'How does Copy-on-Write (CoW) accelerate fork() followed by exec(), and how are free replacement pages prepared?',
+    options: [
+      'CoW copies all parent pages eagerly during fork(), then marks them read-only.',
+      'Parent and child initially share identical physical frames marked CoW; a separate page copy is allocated only if either process writes.',
+      'vfork() runs parent and child concurrently inside the same writable stack.',
+      'Dirty pages are discarded on eviction without writing back to swap.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'OSC §10.3 explains CoW avoids wasted copying when a child immediately calls exec(), allocating a fresh zeroed page (zero-fill-on-demand) only when a write trap occurs on a shared page.',
+  },
+  {
+    id: 'ch10-q4',
+    topic: 'ch10',
+    subtopic: 'Page Replacement Counts (Unit 5 Practice #4)',
+    question:
+      'Trace FIFO, OPT, and LRU with 3 frames on Unit 5 Practice #4: `1, 2, 3, 4, 2, 1, 5, 6, 2, 1, 2, 3, 7, 6, 3, 2, 1, 2, 3, 6`. What are the exact page-fault counts (FIFO / OPT / LRU)?',
+    options: [
+      '15 / 9 / 12 faults',
+      '16 / 11 / 15 faults',
+      '14 / 10 / 13 faults',
+      '16 / 12 / 14 faults',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Trading frame-by-frame on the 20-reference Unit 5 Practice #4 string with 3 frames gives FIFO = 16 faults, OPT = 11 faults, and LRU = 15 faults (whereas OSC’s `7,0,1,2,0,3,0,4,...` string gives 15 / 9 / 12).',
+  },
+  {
+    id: 'ch10-q5',
+    topic: 'ch10',
+    subtopic: "Belady's Anomaly & Stack Algorithms",
+    question:
+      'Why are OPT and LRU guaranteed never to suffer Belady’s anomaly, whereas FIFO can yield MORE faults with 4 frames than 3 frames?',
+    options: [
+      'OPT and LRU clear reference bits periodically so they degrade to FIFO.',
+      'OPT and LRU are stack algorithms: pages in n frames are always a subset of pages in n+1 frames.',
+      'FIFO always evicts dirty pages before clean pages.',
+      'OPT and LRU allocate proportional frames dynamically on every hit.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'OSC §10.4.2–10.4.4 defines stack algorithms as having the inclusion property (B_n ⊆ B_{n+1} at every step t), guaranteeing fault rates never increase when frames are added.',
+  },
+  {
+    id: 'ch10-q6',
+    topic: 'ch10',
+    subtopic: 'Enhanced Second-Chance Clock',
+    question:
+      'In the enhanced second-chance algorithm using `(reference, modify)` pairs, which page class is the BEST eviction victim and why?',
+    options: [
+      '(1, 1) — recently used and dirty, because it has already been modified.',
+      '(0, 1) — not recently used and dirty, because clean pages should stay on disk.',
+      '(0, 0) — neither recently used nor modified, so it can be replaced immediately without disk writeback.',
+      '(1, 0) — recently used and clean, so reference bits can be ignored.',
+    ],
+    correctIndex: 2,
+    explanation:
+      'OSC §10.4.5 orders classes from best victim to worst: (0,0) clean/unused → (0,1) dirty/unused → (1,0) clean/used → (1,1) dirty/used.',
+  },
+  {
+    id: 'ch10-q7',
+    topic: 'ch10',
+    subtopic: 'Thrashing & Working-Set Model',
+    question:
+      'What triggers thrashing when CPU utilization drops and the medium-term scheduler naively admits even more processes?',
+    options: [
+      'Each process gets excess frames above its working set, starving the paging disk.',
+      'Every process drops below its working-set minimum frames, faults constantly, queues on the paging device, and drives CPU utilization near zero.',
+      'Working-set sum D = Σ WSS_i falls strictly below available frames m.',
+      'The OS switches from global replacement to local replacement automatically.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'OSC §10.6 Fig. 10.20 illustrates the vicious cycle: insufficient frames per process → continuous page faults → disk paging queue backlog → dropping CPU utilization → OS adds more jobs → fewer frames each. Cure: suspend processes when D > m.',
+  },
+  {
+    id: 'ch10-q8',
+    topic: 'ch10',
+    subtopic: 'Kernel Memory & Memory-Mapped Order',
+    question:
+      'Why does the Slab allocator eliminate Buddy-system internal fragmentation for kernel structs like task descriptors, and why do 128×128 row-major C loops outperform column-major loops under limited frames?',
+    options: [
+      'Slab caches exact pre-sized objects; row-major `data[i][j]` completes one 128-int page before moving on (128 vs. 16,384 faults).',
+      'Slab rounds objects up to powers of 2; column-major fits inside 1 frame with zero faults.',
+      'Buddy merges unequal blocks across non-adjacent frames while C stores arrays in column-major order.',
+      'Slab only works in user mode via CoW, while C arrays bypass the TLB.',
+    ],
+    correctIndex: 0,
+    explanation:
+      'OSC §10.8 & §10.9.3: Slab creates object-specific caches with zero internal fragmentation, and C’s row-major storage maps each row cleanly into a 512-B page (128 page faults vs. 16,384 when striding across columns).',
+  },
+
+  /* ================= Chapter 11 · Unit 5C (Mass-Storage & RAID) ================= */
+  {
+    id: 'ch11-q1',
+    topic: 'ch11',
+    subtopic: 'NVM Flash Rules & Write Amplification',
+    question:
+      'Why do modern NVMe SSDs exhibit "write amplification" and reserve ~20% over-provisioning capacity?',
+    options: [
+      'Because NAND flash sectors spin at 15,000 RPM and require rotational latency compensation.',
+      'Because NAND cannot overwrite in place; garbage collection reads valid pages, writes them to over-provisioning space, and erases full stale blocks.',
+      'Because NVMe uses Constant Linear Velocity (CLV) outer zones with 40% fewer sectors.',
+      'Because the OS manually issues FTL wear-leveling system calls on every 512-B read.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'OSC §11.1.2 & §11.3: NAND reads/writes pages but erases in multi-page blocks (~100K P/E cycle limit, DWPD lifetime); GC copying of valid pages adds extra background I/O (write amplification) buffered by ~20% over-provisioning.',
+  },
+  {
+    id: 'ch11-q2',
+    topic: 'ch11',
+    subtopic: 'HDD Geometry & Positioning Time',
+    question:
+      'Which two physical delays add together to form an HDD’s random-access positioning time?',
+    options: [
+      'Seek time (moving disk arm to target cylinder) + rotational latency (sector spinning beneath head)',
+      'Block-erase time + FTL lookup latency',
+      'Transfer rate + DRAM buffer allocation delay',
+      'CLV spin-up delay + MBR partition scan time',
+    ],
+    correctIndex: 0,
+    explanation:
+      'OSC §11.1.1 defines positioning (random-access) time as seek time + rotational latency (both typically milliseconds on 5,400–15,000 RPM drives).',
+  },
+  {
+    id: 'ch11-q3',
+    topic: 'ch11',
+    subtopic: 'SCAN Direction (Unit 5 Practice #5)',
+    question:
+      'With cylinders 0–199, head at 53, and pending queue `98, 183, 37, 122, 14, 124, 65, 67`, what is the total head movement for SCAN if the head initially moves toward 199 (vs. 0)?',
+    options: [
+      '236 toward 199 vs. 331 toward 0',
+      '331 toward 199 vs. 236 toward 0',
+      '382 toward 199 vs. 640 toward 0',
+      '183 toward 199 vs. 236 toward 0',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Moving toward 199 first: 53→65→67→98→122→124→183→199 (146 cylinders), then reverse 199→37→14 (185 cylinders) ⇒ 146 + 185 = 331 cylinders! Moving toward 0 first: 53→0 (53) + 0→183 (183) = 236 cylinders.',
+  },
+  {
+    id: 'ch11-q4',
+    topic: 'ch11',
+    subtopic: 'C-SCAN vs. Linux Schedulers',
+    question:
+      'Why does Linux Deadline I/O use C-SCAN LBA batches plus 500-ms FCFS expiry queues, whereas NOOP uses merged FCFS for NVMe SSDs?',
+    options: [
+      'Deadline avoids starvation and prioritizes blocking reads over writes on mechanical HDDs; NOOP avoids pointless seek sorting on head-less flash.',
+      'NOOP reorders requests by cylinder radius while Deadline is purely for magnetic tapes.',
+      'Deadline always returns 183 cylinders on any HDD while CFQ disables SATA queuing.',
+      'NOOP enforces 4-access read-modify-write cycles on every SSD read.',
+    ],
+    correctIndex: 0,
+    explanation:
+      'OSC §11.2.4 & §11.3: Deadline prevents read/write starvation using separate LBA-sorted (C-SCAN) and FCFS (500 ms expiry) queues, whereas NVM devices have uniform read speed and no seek arm so NOOP simply merges adjacent requests.',
+  },
+  {
+    id: 'ch11-q5',
+    topic: 'ch11',
+    subtopic: 'Booting, Bad Blocks & Swap Space',
+    question:
+      'How do sector sparing and sector slipping differ when recovering a defective HDD sector?',
+    options: [
+      'Sector sparing copies sectors 17..202 down sequentially; sector slipping maps logical blocks directly to a spare.',
+      'Sector sparing remaps only the bad LBA to a spare sector (ideally same cylinder); sector slipping shifts a contiguous range down by one to preserve sequential LBA ordering.',
+      'Both erase the MBR partition table and recreate an initrd RAM disk.',
+      'Sector sparing requires hard unrecoverable ECC errors, whereas slipping fixes software bugs.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'OSC §11.5.3: Sector sparing forwards the bad block directly to a spare sector, whereas sector slipping shifts sectors [bad..last] one position down into the spare slot so physical order stays contiguous.',
+  },
+  {
+    id: 'ch11-q6',
+    topic: 'ch11',
+    subtopic: 'NAS vs. SAN vs. Cloud Storage',
+    question:
+      'How does a Storage-Area Network (SAN) solve a key drawback of Network-Attached Storage (NAS)?',
+    options: [
+      'SAN routes NFS/CIFS traffic across the public WAN using REST object IDs.',
+      'SAN isolates high-volume block storage traffic on a private Fibre Channel / iSCSI fabric so storage I/O does not congest the client–server LAN.',
+      'SAN replaces host-attached SATA ports with LTO-6 magnetic tape spools.',
+      'SAN stores all files as immutable content-addressable blobs exclusively over CIFS.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'OSC §11.7.2–11.7.4 explains NAS sends file RPCs (NFS/CIFS) or blocks (iSCSI) over the shared data LAN, whereas SAN connects servers and RAID storage arrays on a private high-speed storage fabric.',
+  },
+  {
+    id: 'ch11-q7',
+    topic: 'ch11',
+    subtopic: 'RAID Parity & 1+0 vs. 0+1 (Practice #6)',
+    question:
+      'Why does RAID 1+0 survive a single drive failure cleanly compared to RAID 0+1, and why does a small write on RAID 5 cost 4 disk accesses?',
+    options: [
+      'In 1+0, a failure knocks out only one drive while its mirror partner stays intact (in 0+1 it kills a whole stripe); RAID 5 small writes run a Read-Modify-Write cycle (read old data+parity, write new data+parity).',
+      'In 0+1, one failure kills only one drive; RAID 5 small writes compute Galois P+Q across 6 drives.',
+      'In 1+0, parity is stored on a single dedicated drive; RAID 5 small writes avoid reading old blocks.',
+      'Both 0+1 and 1+0 fail completely on any single-drive failure, unlike RAID 0.',
+    ],
+    correctIndex: 0,
+    explanation:
+      'OSC §11.8.3 & Fig. 11.16 (Practice #6): Mirrored pairs striped (1+0) keep the rest of the array dual-redundant when 1 drive dies, whereas striped sets mirrored (0+1) disable an entire stripe leg. On RAID 4/5, updating <1 stripe needs Read(old data)+Read(old parity)+Write(new data)+Write(new parity) = 4 I/Os.',
+  },
+  {
+    id: 'ch11-q8',
+    topic: 'ch11',
+    subtopic: 'ZFS Checksums & Object Storage',
+    question:
+      'Why does Solaris ZFS store each block’s checksum inside its PARENT pointer (inode/directory) rather than next to the block itself, and how does Object Storage differ?',
+    options: [
+      'Storing checksums in the parent catches torn writes, wrong-block pointers, and silent corruption (self-healing from mirrors); Object storage addresses flat unstructured objects by ID.',
+      'Storing checksums next to the block allows software RAID bugs to repair torn writes without mirrors.',
+      'Object storage relies on hierarchical POSIX directories mounted over raw partitions.',
+      'ZFS separates volume resizing from file-system growth into independent fixed-size partitions.',
+    ],
+    correctIndex: 0,
+    explanation:
+      'OSC §11.8.6–11.8.7 Fig. 11.17: ZFS detects hardware/software/pointer errors end-to-end by keeping checksums in parent pointers (plus pooled storage), whereas Object stores (HDFS, Ceph, S3) give horizontally scalable ID/content-addressable objects.',
+  },
+
+  /* ================= Chapter 12 · Unit 5C (I/O Systems) ================= */
+  {
+    id: 'ch12-q1',
+    topic: 'ch12',
+    subtopic: 'Buses & Memory-Mapped I/O',
+    question:
+      'Why has modern PC I/O largely replaced special CPU I/O instructions with memory-mapped I/O for large transfers like framebuffers?',
+    options: [
+      'Memory-mapped I/O forces user programs to use busy/command-ready polling for every pixel.',
+      'Device registers map into physical address space so standard CPU stores write millions of bytes quickly without slow per-byte I/O instructions.',
+      'Special I/O instructions require direct virtual memory access (DVMA) hardware.',
+      'PCIe Gen3 x8 links cannot address more than four 1-byte I/O ports.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'OSC §12.2.1 notes writing millions of bytes via standard memory stores to mapped controller regions is far simpler and faster than executing millions of dedicated I/O port instructions.',
+  },
+  {
+    id: 'ch12-q2',
+    topic: 'ch12',
+    subtopic: 'Polling Handshake Protocol',
+    question:
+      'In the 6-step polling handshake between host and controller (§12.2.2), what event immediately triggers the controller to begin reading `data-out` and executing the device operation?',
+    options: [
+      'Host spins until `busy == 1`, then clears `command-ready`.',
+      'Host sets `command-ready = 1` after writing byte + `write` command, prompting the controller to set `busy = 1` and execute.',
+      'DMA controller raises `DMA-acknowledge` on vector 14.',
+      'Interrupt controller flips vector 0–31 from maskable to nonmaskable.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Host waits for `busy == 0`, loads `data-out` + `write` bit, and sets `command-ready = 1`. Controller sees `command-ready`, sets `busy = 1`, reads/executes, then clears `command-ready`, `error`, and `busy`.',
+  },
+  {
+    id: 'ch12-q3',
+    topic: 'ch12',
+    subtopic: 'Interrupts, Vectors & FLIH/SLIH',
+    question:
+      'On x86/Pentium processors (§12.2.3 Fig. 12.5), how are event vectors partitioned, and why do kernels split interrupt handling into FLIH and SLIH?',
+    options: [
+      '0–31 are maskable device interrupts; 32–255 are fatal exceptions; FLIH copies data to user space.',
+      '0–31 are nonmaskable errors/page faults/traps and 32–255 are maskable device IRQs; FLIH quickly saves context & queues work while SLIH finishes deferred processing later.',
+      'Interrupt chaining is required only for trap vector 14 (divide by zero).',
+      'SLIH always executes with all nonmaskable interrupts permanently disabled.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'OSC §12.2.3 & Fig. 12.5: vectors 0–31 handle nonmaskable errors/traps (e.g., vector 14 page fault), 32–255 handle maskable devices via interrupt chaining; splitting fast FLIH from scheduled SLIH keeps high-priority interrupts responsive.',
+  },
+  {
+    id: 'ch12-q4',
+    topic: 'ch12',
+    subtopic: 'DMA & Scatter-Gather / DVMA',
+    question:
+      'What does "cycle stealing" mean in a DMA transfer, and how does DVMA differ from standard DMA?',
+    options: [
+      'Cycle stealing halts the CPU caches forever; DVMA transfers data only one byte per interrupt.',
+      'DMA momentarily pauses main-CPU RAM bus access while DMA places addresses directly on the bus (caches still work); DVMA uses virtual addresses between devices without main RAM.',
+      'Cycle stealing steals CPU clock ticks for polling loops; DVMA disables memory-mapped graphics.',
+      'DMA writes scatter-gather command blocks directly into user-mode stack memory safely.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'OSC §12.2.4: DMA hands off bulk copies via `DMA-request`/`DMA-acknowledge` + scatter-gather lists, briefly stealing memory-bus cycles while the CPU continues executing out of its caches; DVMA translates virtual addresses for direct device-to-device DMA.',
+  },
+  {
+    id: 'ch12-q5',
+    topic: 'ch12',
+    subtopic: 'Device Interface, ioctl() & Naming',
+    question:
+      'Why does UNIX use `<major, minor>` numbers plus `ioctl()`, and what do `major` and `minor` designate?',
+    options: [
+      '`major` selects the device driver type and `minor` selects the specific device instance; `ioctl()` is an escape hatch passing arbitrary driver-specific commands.',
+      '`major` holds the MS-DOS drive letter (`C:`) and `minor` sets file permissions.',
+      '`major` designates synchronous vs. async mode and `minor` designates raw vs. buffered I/O.',
+      '`ioctl()` converts every block device into an unstructured character stream.',
+    ],
+    correctIndex: 0,
+    explanation:
+      'OSC §12.3 & §12.5: In `/dev`, the major number (e.g., 8 for `sda*`) routes I/O to the right driver, while minor (0,1,2,3) picks the partition/unit; `ioctl(dev, cmd, argPtr)` invokes custom driver controls without adding new syscalls.',
+  },
+  {
+    id: 'ch12-q6',
+    topic: 'ch12',
+    subtopic: 'Nonblocking vs. Asynchronous vs. Vectored I/O',
+    question:
+      'What precisely separates a nonblocking `read()` from an asynchronous `read()`, and what does vectored I/O (`readv()`) avoid?',
+    options: [
+      'Nonblocking `read()` blocks until all bytes arrive; async `read()` immediately returns 0 bytes.',
+      'Nonblocking `read()` returns right away with whatever bytes are ready (full, partial, or 0); async `read()` starts a complete future transfer and notifies via signal/callback later; `readv()` scatters/gathers multiple buffers in 1 atomic syscall.',
+      'Nonblocking I/O triggers double buffering while async I/O always busy-waits on `select(0)`.',
+      '`readv()` copies each noncontiguous buffer sequentially with separate context switches.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'OSC §12.3.4–12.3.5 Fig. 12.9 differentiates immediate partial return (nonblocking) from deferred complete delivery (asynchronous) and notes `readv`/`writev` avoids intermediate buffer copies and extra syscalls.',
+  },
+  {
+    id: 'ch12-q7',
+    topic: 'ch12',
+    subtopic: 'Kernel Buffers, Caching, Copy Semantics & Spooling',
+    question:
+      'Which statement accurately distinguishes kernel buffering, caching, copy semantics, and spooling?',
+    options: [
+      'A cache may hold the sole existing copy of data, whereas a buffer always mirrors backing disk.',
+      'A buffer may hold the ONLY copy of data (smoothing speed mismatches, adapter sizes, or preserving copy semantics at `write()` time), a cache holds faster copies, and a spool queues non-multiplexable jobs (like printers) to separate files.',
+      'Double buffering forces producer and consumer to run strictly synchronously inside one shared buffer.',
+      'Copy semantics guarantees subsequent edits to the user buffer immediately update the pending disk write.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'OSC §12.4.2–12.4.4 distinguishes buffer (only copy; copy semantics freezes bytes as of syscall time) from cache (fast duplicate) and spool (serializes exclusive devices like printers without interleaved jobs).',
+  },
+  {
+    id: 'ch12-q8',
+    topic: 'ch12',
+    subtopic: 'STREAMS, Lifecycle & Functionality Progression',
+    question:
+      'In UNIX System V STREAMS and the OS I/O functionality progression (Figure 12.17), why are new I/O features (like FUSE) tested in user space before moving to kernel/hardware—and when does a STREAMS driver end drop packets?',
+    options: [
+      'User space is easiest/safest to prototype (lower crash risk) before gaining speed in kernel/hardware; the STREAMS driver end must handle interrupts and drops incoming packets if queues lack buffer room.',
+      'Hardware controllers offer highest flexibility and lowest development time.',
+      'STREAMS modules block incoming network interrupts indefinitely whenever the stream head is full.',
+      'A blocking `read()` finishes in 2 steps whenever buffer cache hits require a DMA controller interrupt.',
+    ],
+    correctIndex: 0,
+    explanation:
+      'OSC §12.6–12.7 Figs. 12.15 & 12.17: STREAMS pushes bidirectional queue modules via `ioctl()`, where stream head may block user writes under flow control while interrupt-driven driver end must drop excess frames; FUSE prototypes safely in user space before in-kernel/hardware optimization.',
   },
 ];

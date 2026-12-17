@@ -308,4 +308,142 @@ export const ESSAY_BANK: EssayPrompt[] = [
       'In Dining Philosophers, letting five philosophers each grab a left chopstick creates an unbreakable deadlock cycle. A monitor prevents this by forcing a philosopher to pick up both chopsticks atomically only when `state[(i+4)%5] != EATING && state[(i+1)%5] != EATING`, calling `self[i].wait()` otherwise. Real systems apply these patterns across layers: Linux disables kernel preemption on one core or uses SMP spinlocks and seqlocks; Windows adapts critical sections from brief spins to dispatcher waits; Java pairs `synchronized` entry/wait sets with explicit `ReentrantLock`; and Transactional Memory lets threads execute lock-free blocks that commit or automatically roll back on conflict.',
     ],
   },
+  {
+    id: 'essay-ch8-deadlocks',
+    topic: 'ch8',
+    subtopic: 'Deadlock Characterization, Prevention & Banker’s Avoidance vs. Detection',
+    title: 'Deadlocks: Necessary Conditions, RAG Cycles, Prevention & Banker’s vs. Detection',
+    prompt:
+      'Analyze how deadlocks arise in multithreaded systems and evaluate how operating systems prevent, avoid, or detect and recover from them.',
+    subquestions: [
+      'List all four necessary conditions for deadlock and distinguish deadlock from livelock.',
+      'Explain when a cycle in a Resource-Allocation Graph proves deadlock vs. merely warns of it, and describe how lock ordering eliminates circular wait (including its dynamic-parameter pitfall).',
+      'Compare Banker’s Avoidance (`Need = Max - Allocation`) against Multi-Instance Detection (`Request`), including safe vs. unsafe states and preemption starvation.',
+    ],
+    rubricPoints: [
+      'Names Mutual Exclusion, Hold and Wait, No Preemption, and Circular Wait accurately; contrasts blocked deadlock with busy retrying livelock.',
+      'States single-instance RAG cycle ⇔ deadlock, multi-instance cycle ⇒ possible deadlock; proves total order `F(R_j) > F(R_i)` prevents cycles while noting transposed dynamic calls (`transaction(a,b)`).',
+      'Explains Deadlock ⊂ Unsafe: safe state guarantees a finishing `<T_i>` sequence where `Need_i ≤ Work`; unsafe merely loses the guarantee.',
+      'Contrasts Banker’s `Max` + worst-case `Need_i` check vs. Detection’s `Finish[i]=true` optimization on idle threads + present `Request_i`, both `O(m · n^2)`, plus rollback-count aging in recovery.',
+    ],
+    modelAnswer: [
+      'A deadlock freezes a set of threads when every member waits for a resource held by another member—requiring all four Coffman conditions simultaneously: mutual exclusion, hold and wait, no preemption, and circular wait. Unlike blocked deadlock, livelock leaves threads runnable while repeatedly retrying colliding operations (such as paired `pthread_mutex_trylock()` calls without random backoff). Resource-allocation graphs model this precisely: with single-instance resources, any cycle is both necessary and sufficient for deadlock (collapsed in `O(n^2)` Wait-For Graphs), whereas with multi-instance resources a cycle is necessary but not sufficient if an unblocked outside thread can release a duplicate instance.',
+      'Because mutual exclusion is intrinsic to mutexes and preempting/all-up-front hold-and-wait protocols cripple throughput, total lock ordering (`F(R_j) > F(R_i)`) is the only practical prevention strategy—provided dynamic lock arguments are sorted deterministically rather than left to parameter order. Deadlock avoidance instead inspects a priori `Max` declarations: Banker’s algorithm maintains `Need = Max − Allocation` and refuses even free requests that transition to an unsafe state (one lacking any complete safe sequence), running in `O(m · n^2)`. If neither prevention nor avoidance is used (as in Linux/Windows), `O(m · n^2)` detection checks immediate `Request_i ≤ Work` under the optimistic assumption that non-deadlocked threads finish and release holdings, breaking detected cycles via minimum-cost aborts or rollback-counted preemption.',
+    ],
+  },
+  {
+    id: 'essay-ch9-memory',
+    topic: 'ch9',
+    subtopic: 'Address Binding, Contiguous Fit Strategies, Paging, TLB & Page Tables',
+    title: 'Main Memory: Hardware Protection, Contiguous Fits, Paging & Page-Table Scaling',
+    prompt:
+      'Trace how the OS and MMU translate logical addresses to physical RAM, and explain why paging replaced contiguous allocation and how large address spaces are structured.',
+    subquestions: [
+      'Explain base/limit protection, compile/load/execution-time binding, and compare First Fit, Best Fit, and Worst Fit.',
+      'Contrast External Fragmentation (50-percent rule) vs. Internal Fragmentation and show how Paging `(p, d)` + TLB Effective Access Time works.',
+      'Compare Hierarchical, Hashed/Clustered, and Inverted Page Tables for 32-bit/64-bit address spaces.',
+    ],
+    rubricPoints: [
+      'States `base ≤ addr < base + limit` privilege check and why execution-time binding allows mid-run relocation.',
+      'Explains First/Best/Worst Fit trade-offs plus external (between allocations, ~1/3 lost per 50% rule) vs. internal fragmentation (inside fixed unit, last page only in paging).',
+      'Explains `(p = addr / P, d = addr mod P)` translation, shared read-only frames, and TLB EAT formula `α · ma + (1−α) · 2ma`.',
+      'Contrasts per-process Hierarchical (`k+1` reads on miss) and Hashed/Clustered tables against one physical-frame-sized Inverted Page Table (`<pid, p>` + hash anchor).',
+    ],
+    modelAnswer: [
+      'Hardware enforces memory isolation on every user-mode access using `base ≤ address < base + limit`, while kernel-only instructions update those registers. Binding logical addresses at execution time via an MMU relocation register enables processes to relocate dynamically, supporting variable-partition contiguous allocation. Wait-queues under contiguous allocation choose holes using First Fit (fast scan), Best Fit (smallest gap—sometimes rescuing large later requests), or Worst Fit (largest gap—usually stranding large requests fastest), yet both First and Best Fit suffer external fragmentation (losing up to one-third of memory under the 50-percent rule) solvable only by expensive compaction.',
+      'Paging eliminates external fragmentation completely by partitioning physical RAM into frames and logical spaces into equal power-of-two pages, isolating internal fragmentation strictly to a process’s final page while enabling re-entrant code sharing (e.g., `libc`) across page tables. Because storing page tables in RAM doubles every memory access, a small associative TLB caches recent `p → f` translations: at 95% hit rate and 10 ns RAM latency, EAT drops from 20 ns to `0.95(10) + 0.05(20) = 10.5 ns`. To tame enormous 32-bit and 64-bit virtual tables, systems employ multi-level hierarchical tables (trading extra miss walks to keep inactive subtrees unallocated), hashed/clustered tables for sparse 64-bit spaces, or a single physical-RAM-sized Inverted Page Table storing `<pid, p>` per frame.',
+    ],
+  },
+  {
+    id: 'essay-ch10-virtual-memory',
+    topic: 'ch10',
+    subtopic: 'Demand Paging, Replacement Algorithms, Frame Allocation & Thrashing',
+    title: 'Virtual Memory: Demand Paging, Replacement Bounds, Thrashing & Kernel Allocators',
+    prompt:
+      'Analyze the mechanics and performance sensitivities of demand-paged virtual memory, page-replacement policies, thrashing remedies, and kernel object allocators.',
+    subquestions: [
+      'Trace the 6-step page-fault sequence, Copy-on-Write (`fork()`/`exec()`), and show why demand-paging EAT requires an ultra-low fault rate `p`.',
+      'Compare FIFO, OPT, LRU, and Enhanced Second-Chance Clock `(ref, modify)` including Belady’s anomaly and stack algorithms.',
+      'Explain how thrashing cascades under global replacement, how Working-Set and PFF restore stability, and why Linux uses Slab over raw Buddy.',
+    ],
+    rubricPoints: [
+      'Accurately orders Reference → Trap → Locate on disk → Load to free frame → Set Valid (v) → Restart instruction, plus CoW page sharing.',
+      'Evaluates `EAT = (1−p)·ma + p·t_pf` (e.g., `p=0.001` jumps 200 ns → 8.2 μs = 40× slowdown; <10% needs `p < 2.5×10^-6`).',
+      'Defines Belady’s anomaly on FIFO vs. inclusion-property stack guarantee of OPT and LRU, plus dirty-bit / `(ref, modify)` writeback savings.',
+      'Explains thrashing loop cure via Working-Set `D > m` suspension, PFF hysteresis bounds, and Slab’s zero internal fragmentation vs. Buddy powers of 2.',
+    ],
+    modelAnswer: [
+      'Demand paging separates virtual capacity from physical RAM by loading pages lazily only when a valid-invalid bit `i` traps a page fault; the OS verifies legality, locates the page on backing store, reads it into a free frame, flips the PTE bit to `v`, and restarts the instruction (while Copy-on-Write lets `fork()` children share read-only parent frames until an actual write occurs). Because disk page-fault service (~8 ms) is ~40,000× slower than 200 ns DRAM, even `p = 0.001` inflates EAT to `8.2 μs` (a 40× slowdown), requiring `< 1` fault per `400,000` references for <10% overhead.',
+      'When no free frame remains, hardware `modify` (dirty) bits save half the disk I/O on clean victims. Comparing replacement policies: OPT provides the minimal fault floor (`9` on OSC’s trace; `11` on Unit 5 Practice #4), LRU approximates future inactivity backward (`12`; `15`)—and both are stack algorithms immune to Belady’s anomaly—whereas FIFO (`15`; `16`) can worsen with more frames (`9 → 10` on `1,2,3,4,1,2,5,1,2,3,4,5`). Practical kernels use Enhanced Second-Chance Clock preferring `(0,0)` clean unreferenced victims. Under heavy multiprogramming, insufficient per-process frames trigger thrashing; OSes prevent it using Working-Set tracking (`D = Σ WSS_i > m` suspends processes) or Page-Fault Frequency bounds, and allocate kernel structs (`task_struct`) through Slab caches rather than power-of-2 Buddy blocks to eliminate internal waste.',
+    ],
+  },
+  {
+    id: 'essay-ch11-storage-sched',
+    topic: 'ch11',
+    subtopic: 'HDD vs. NVM Structure, Scheduling, Bad Blocks & Swap Management',
+    title: 'Mass Storage: HDD vs. NVM Physics, Disk Scheduling & Storage Device Management',
+    prompt:
+      'Contrast mechanical HDD architecture with flash-based NVM/SSD storage and evaluate how scheduling, formatting, bad-block recovery, and swap space are managed.',
+    subquestions: [
+      'Compare HDD positioning (seek + rotational latency, CAV) vs. NAND flash constraints (page read/write vs. block erase, FTL, garbage collection, over-provisioning, wear leveling, write amplification).',
+      'Compare FCFS, SCAN (both directions), and C-SCAN on cylinder queues and explain Linux’s Deadline, CFQ, and NOOP schedulers.',
+      'Distinguish low-level vs. logical formatting, MBR booting, sector sparing vs. slipping, and raw-partition vs. file-backed swap (Linux swap map).',
+    ],
+    rubricPoints: [
+      'Explains seek+rotational latency vs. NAND block-erase wear (~100K P/E cycles, DWPD) mitigated by FTL, ~20% over-provisioning, and wear leveling.',
+      'Correctly compares FCFS (`640`), SCAN (`236` toward 0 vs. `331` toward 199), and C-SCAN (`382` / `183` service-only) plus Linux Deadline (C-SCAN + 500 ms expiry) vs. NOOP for NVM.',
+      'Distinguishes physical low-level sector headers/ECC, partitioning, and FS logical formatting, plus MBR boot chain and sparing vs. slipping.',
+      'Explains anonymous-memory-only swap in Solaris/Linux (`swap map` mapping counters) and speed vs. resizing tradeoff of raw partition vs. swap file.',
+    ],
+    modelAnswer: [
+      'Mechanical HDDs store 512-B or 4-KB sectors across spinning platters (`5,400–15,000 RPM` CAV), making random I/O sensitive to millisecond seek and rotational latencies (hundreds of IOPS). Flash NVMe SSDs eliminate moving parts to reach hundreds of thousands of IOPS, yet NAND cells cannot overwrite in place and degrade after ~100,000 block erases (rated in DWPD). Thus an onboard Flash Translation Layer (FTL) maps LBAs to valid physical pages, distributes writes via wear leveling, and performs background garbage collection backed by ~20% over-provisioning—trading off write amplification as drives fill.',
+      'On HDD queues (`98,183,37,122,14,124,65,67` from 53), FCFS travels `640` cylinders, whereas SCAN drops to `236` moving toward `0` (`331` moving toward `199` first), and C-SCAN delivers uniform wait times (`382` counting the return sweep, `183` service-only). Linux mirrors this hardware divide: Deadline batches C-SCAN LBA reads/writes with 500-ms FCFS starvation timers on SATA HDDs, while NOOP skips seek sorting on NVMe SSDs and merges adjacent requests. Beneath the file system, low-level formatting establishes headers/ECC and bad-block tables (supporting same-cylinder sector sparing or order-preserving sector slipping), BIOS/Windows reads partitions and boot sectors via MBR, and Solaris/Linux swap spaces back only anonymous stack/heap pages using raw partitions or `swap map`-counted 4-KB file slots.',
+    ],
+  },
+  {
+    id: 'essay-ch11-raid-zfs',
+    topic: 'ch11',
+    subtopic: 'Storage Attachment, RAID Levels, Rebuild Tradeoffs & ZFS/Object Store',
+    title: 'RAID Architecture, Fault Resilience, ZFS Checksums & Storage Attachment',
+    prompt:
+      'Explain how host-attached, NAS, SAN, and RAID arrays scale reliability and throughput, and analyze what failures traditional RAID still cannot prevent.',
+    subquestions: [
+      'Contrast host-attached, NAS (NFS/CIFS/iSCSI), SAN (Fibre Channel), and cloud API storage.',
+      'Compare RAID 0, 1, 4, 5, 6, 0+1, and 1+0 across fault tolerance, small-write Read-Modify-Write penalty (4 I/Os), MTTDL math, and single-drive failure survival.',
+      'Explain why RAID cannot guard against software/pointer bugs or torn writes, and how ZFS pooled checksums and Object Storage solve distinct enterprise needs.',
+    ],
+    rubricPoints: [
+      'Explains NAS shared LAN contention vs. isolated SAN fabrics vs. high-latency WAN API cloud storage.',
+      'Shows `100,000/100 = 1,000 h` array failure rate vs. `100,000^2/(2·10) = 57,000 yr` mirrored MTTDL, distributed RAID 5 parity vs. RAID 4 bottleneck, P+Q Galois RAID 6 (2 failures), and 4-I/O RMW cost.',
+      'Explains why RAID 1+0 retains operational mirrors for healthy pairs after 1 failure while RAID 0+1 loses an entire stripe leg.',
+      'Describes ZFS storing block checksums in parent metadata pointers + pooled storage vs. horizontally scalable content-addressable Object Storage (S3, HDFS, Ceph).',
+    ],
+    modelAnswer: [
+      'While SATA/NVMe handle host-attached drives, network sharing separates into NAS—file RPCs (`NFS`/`CIFS`) or IP-carried blocks (`iSCSI`) over the corporate LAN—versus a dedicated SAN isolating block traffic between servers and storage arrays over Fibre Channel, and API-driven WAN Cloud Storage tolerant of intermittent links. Because combining 100 `100,000-h` MTBF disks drops system MTBF to `1,000 hours (41.66 days)`, RAID pairs striping (`(i mod n)+1`) for parallel throughput with mirroring or parity for redundancy: a mirrored pair with 10-hour MTTR extends theoretical MTTDL to `57,000 years` (barring correlated power/batch failures).',
+      'RAID levels trade capacity and write cost against resilience: RAID 0 offers zero redundancy; RAID 1 doubles read throughput with trivial rebuilds at 50% space cost; RAID 4 isolates XOR parity on one disk (bottlenecking updates); RAID 5 distributes parity across all `N+1` disks; RAID 6 adds Galois `Q` coding to survive 2 simultaneous failures; yet parity RAID 4/5 pays a 4-access Read-Modify-Write penalty (old data + old parity reads, new data + new parity writes) on small writes unless buffered by NVRAM write-back cache. Crucially, RAID 1+0 (stripe of mirrors) isolates a dead drive to its single pair whereas RAID 0+1 invalidates a whole stripe leg. Because hardware RAID ignores wrong pointers, torn writes, and OS bugs, ZFS integrates volume management with storage pools and stores block checksums in parent pointers for automatic self-healing, while Object Stores scale unstructured ID-addressed blobs horizontally across petabyte clusters.',
+    ],
+  },
+  {
+    id: 'essay-ch12-io-systems',
+    topic: 'ch12',
+    subtopic: 'I/O Hardware, Application Interface, Kernel Services & Performance',
+    title: 'I/O Systems: Polling, Interrupts & DMA Through Kernel Layering, STREAMS & Performance',
+    prompt:
+      'Trace an I/O request from hardware bus/controller registers up through the OS application interface, kernel subsystem, and STREAMS pipeline, and explain key I/O optimization principles.',
+    subquestions: [
+      'Compare Polling (6-step busy/command-ready handshake), Interrupt-driven I/O (vectors 0–31 vs. 32–255, FLIH/SLIH), and DMA (cycle stealing, scatter-gather, DVMA).',
+      'Contrast UNIX `<major, minor>` namespace + `ioctl()`, blocking vs. nonblocking vs. async `read()`, copy semantics in buffers, and caching vs. spooling.',
+      'Explain STREAMS bidirectional pipelines (`read`/`write` queues + flow control), trace a blocking `read()` lifecycle, and explain Figure 12.17’s user→kernel→hardware progression (FUSE).',
+    ],
+    rubricPoints: [
+      'Details 4 controller registers, `busy`/`command-ready` handshake, nonmaskable 0–31 vs. maskable 32–255 chained vectors + FLIH/SLIH split, and `DMA-request`/`DMA-acknowledge` bus cycle stealing.',
+      'Accurately distinguishes Immediate partial-byte Nonblocking `read()` vs. deferred-complete Async `read()`, and Buffer (sole copy, enforces `write()` copy semantics) vs. Cache vs. Spool.',
+      'Describes STREAMS modules pushed via `ioctl()` (stream head may block under flow control, interrupt-driven driver end drops excess frames) and 10-step blocking read lifecycle.',
+      'Articulates OS performance principles (minimize context switches, memory copies, interrupts; use DMA channels & balance subsystem throughput; prototype via FUSE in user mode before kernel/silicon).',
+    ],
+    modelAnswer: [
+      'Devices connect over shared buses (such as `8 GB/s` full-duplex PCIe Gen3 x8 lanes) using controllers exposing `status`, `control`, `data-in`, and `data-out` registers—increasingly accessed via fast memory-mapped I/O rather than legacy I/O port instructions. Small/fast devices may use 6-step `busy`/`command-ready` polling, whereas asynchronous devices assert maskable IRQs (Intel vectors `32–255`, reserving `0–31` for traps/faults like page fault 14), splitting urgent hardware capture (FLIH) from scheduled deferred copying (SLIH). High-throughput drives offload byte loops to a DMA engine using `DMA-request`/`DMA-acknowledge` cycle stealing and scatter-gather lists (or virtual-address DVMA), raising just one interrupt when `count == 0`.',
+      'Above device drivers, UNIX maps `<major, minor>` paths in the file namespace (`ioctl()` escaping for custom controls) and separates synchronous-looking blocking syscalls from immediately returning nonblocking `read()`, deferred-completion asynchronous I/O, and atomic vectored `readv()`. The kernel I/O subsystem schedules queues, double-buffers speed mismatches (preserving `write()` copy semantics via kernel/CoW buffers), caches hot blocks, and spools exclusive printers. UNIX STREAMS stacks `ioctl()`-pushed modules with bidirectional queues between stream head and driver end. To cut the steep CPU cost of traps, context switches, and double copies during a 10-step blocking read, OSes use DMA channels, batch transfers, and prototype experimental subsystems flexibly in user space (e.g., FUSE) before committing to kernel code or fixed controller hardware.',
+    ],
+  },
 ];

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -10,7 +10,7 @@ import {
 import { DIRECT_ANSWER_BANK } from '../data/directAnswerBank';
 import { CHAPTER_META, MCQ_BANK, TOPIC_LABELS } from '../data/mcqBank';
 import { McqQuestion, TopicId } from '../types/exam';
-import { CustomSelect, CustomSelectOption } from './CustomSelect';
+import { CustomSelect } from './CustomSelect';
 
 interface ConceptQuizViewProps {
   missedIds: string[];
@@ -24,6 +24,10 @@ interface ShuffledQuestion {
   options: string[];
   correctIdx: number;
 }
+
+const ALL_TOPICS = Object.keys(TOPIC_LABELS) as TopicId[];
+const UNIT_1_TO_3_TOPICS: TopicId[] = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7'];
+const UNIT_4_TO_5_TOPICS: TopicId[] = ['ch8', 'ch9', 'ch10', 'ch11', 'ch12'];
 
 function shuffleArray<T>(arr: T[]): T[] {
   const copy = [...arr];
@@ -40,21 +44,40 @@ function getBankForType(quizType: 'all' | 'mcq' | 'direct'): McqQuestion[] {
   return [...MCQ_BANK, ...DIRECT_ANSWER_BANK];
 }
 
+function getMissedForType(
+  quizType: 'all' | 'mcq' | 'direct',
+  missedIds: string[]
+): string[] {
+  if (quizType === 'mcq') return missedIds.filter((id) => !id.startsWith('da-'));
+  if (quizType === 'direct') return missedIds.filter((id) => id.startsWith('da-'));
+  return missedIds;
+}
+
+function sameTopics(a: TopicId[], b: TopicId[]): boolean {
+  if (a.length !== b.length) return false;
+  const setB = new Set(b);
+  return a.every((t) => setB.has(t));
+}
+
 function buildQuizSet(
   quizType: 'all' | 'mcq' | 'direct',
-  topicFilter: TopicId | 'all' | 'missed',
+  selectedTopics: TopicId[],
+  missedOnly: boolean,
   count: number | 'all',
-  missedIds: string[]
+  missedIdsSnapshot: string[]
 ): ShuffledQuestion[] {
+  if (selectedTopics.length === 0) return [];
+
   const bank = getBankForType(quizType);
-  let pool = bank;
-  if (topicFilter === 'missed') {
-    const missedSet = new Set(missedIds);
-    pool = bank.filter((q) => missedSet.has(q.id));
-    if (!pool.length) pool = bank;
-  } else if (topicFilter !== 'all') {
-    pool = bank.filter((q) => q.topic === topicFilter);
+  const selectedSet = new Set(selectedTopics);
+  let pool = bank.filter((q) => selectedSet.has(q.topic));
+
+  if (missedOnly) {
+    const missedSet = new Set(missedIdsSnapshot);
+    pool = pool.filter((q) => missedSet.has(q.id));
   }
+
+  if (pool.length === 0) return [];
 
   const shuffledPool = shuffleArray(pool);
   const sliced = count === 'all' ? shuffledPool : shuffledPool.slice(0, count);
@@ -80,7 +103,13 @@ export const ConceptQuizView: React.FC<ConceptQuizViewProps> = ({
   onRecordAttempt,
 }) => {
   const [quizType, setQuizType] = useState<'all' | 'mcq' | 'direct'>(initialMode);
-  const [topicFilter, setTopicFilter] = useState<TopicId | 'all' | 'missed'>(initialTopic);
+  const [selectedTopics, setSelectedTopics] = useState<TopicId[]>(() =>
+    initialTopic === 'all' ? ALL_TOPICS : [initialTopic]
+  );
+  const [missedOnly, setMissedOnly] = useState(false);
+  const [missedIdsSnapshot, setMissedIdsSnapshot] = useState<string[]>(() =>
+    getMissedForType(initialMode, missedIds)
+  );
   const [countLimit, setCountLimit] = useState<number | 'all'>(15);
   const [mode, setMode] = useState<'practice' | 'exam'>('practice');
   const [seed, setSeed] = useState(0);
@@ -89,37 +118,64 @@ export const ConceptQuizView: React.FC<ConceptQuizViewProps> = ({
   const [flagged, setFlagged] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
 
-  const missedMcqIds = useMemo(
-    () => missedIds.filter((id) => !id.startsWith('da-')),
-    [missedIds]
-  );
-  const missedDirectIds = useMemo(
-    () => missedIds.filter((id) => id.startsWith('da-')),
-    [missedIds]
-  );
+  useEffect(() => {
+    setQuizType(initialMode);
+    setSelectedTopics(initialTopic === 'all' ? ALL_TOPICS : [initialTopic]);
+    setMissedOnly(false);
+    setAnswers({});
+    setFlagged({});
+    setSubmitted(false);
+    setSeed((s) => s + 1);
+  }, [initialTopic, initialMode]);
 
   const activeBank = useMemo(() => getBankForType(quizType), [quizType]);
-  const activeMissedIds =
-    quizType === 'mcq' ? missedMcqIds : quizType === 'direct' ? missedDirectIds : missedIds;
+  const activeMissedIds = useMemo(
+    () => getMissedForType(quizType, missedIds),
+    [quizType, missedIds]
+  );
+
+  const topicCounts = useMemo(() => {
+    const counts = ALL_TOPICS.reduce(
+      (acc, topicId) => {
+        acc[topicId] = 0;
+        return acc;
+      },
+      {} as Record<TopicId, number>
+    );
+    activeBank.forEach((q) => {
+      counts[q.topic] += 1;
+    });
+    return counts;
+  }, [activeBank]);
+
+  const matchingPoolCount = useMemo(() => {
+    if (selectedTopics.length === 0) return 0;
+    const selectedSet = new Set(selectedTopics);
+    const missedSet = missedOnly ? new Set(missedIdsSnapshot) : null;
+    return activeBank.filter(
+      (q) => selectedSet.has(q.topic) && (!missedSet || missedSet.has(q.id))
+    ).length;
+  }, [activeBank, selectedTopics, missedOnly, missedIdsSnapshot]);
 
   const questions = useMemo(
-    () => buildQuizSet(quizType, topicFilter, countLimit, activeMissedIds),
+    () => buildQuizSet(quizType, selectedTopics, missedOnly, countLimit, missedIdsSnapshot),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [quizType, topicFilter, countLimit, seed]
+    [quizType, selectedTopics, missedOnly, countLimit, missedIdsSnapshot, seed]
   );
 
   const restartQuiz = (
     nextType: 'all' | 'mcq' | 'direct' = quizType,
-    nextTopic: TopicId | 'all' | 'missed' = topicFilter,
+    nextTopics: TopicId[] = selectedTopics,
+    nextMissedOnly: boolean = missedOnly,
     nextCount: number | 'all' = countLimit,
     nextMode: 'practice' | 'exam' = mode
   ) => {
-    const nextMissed =
-      nextType === 'mcq' ? missedMcqIds : nextType === 'direct' ? missedDirectIds : missedIds;
-    const resolvedTopic =
-      nextTopic === 'missed' && nextMissed.length === 0 ? 'all' : nextTopic;
+    const nextMissed = getMissedForType(nextType, missedIds);
+    const resolvedMissedOnly = nextMissedOnly && nextMissed.length > 0;
     setQuizType(nextType);
-    setTopicFilter(resolvedTopic);
+    setSelectedTopics(nextTopics);
+    setMissedOnly(resolvedMissedOnly);
+    setMissedIdsSnapshot(nextMissed);
     setCountLimit(nextCount);
     setMode(nextMode);
     setAnswers({});
@@ -128,11 +184,22 @@ export const ConceptQuizView: React.FC<ConceptQuizViewProps> = ({
     setSeed((s) => s + 1);
   };
 
+  const toggleTopic = (topic: TopicId) => {
+    const nextSet = new Set(selectedTopics);
+    if (nextSet.has(topic)) {
+      nextSet.delete(topic);
+    } else {
+      nextSet.add(topic);
+    }
+    const ordered = ALL_TOPICS.filter((t) => nextSet.has(t));
+    restartQuiz(quizType, ordered, missedOnly, countLimit, mode);
+  };
+
   const answeredCount = questions.filter((q) => answers[q.original.id] !== undefined).length;
 
   const scoreSummary = useMemo(() => {
     let correct = 0;
-    const byTopic = (Object.keys(TOPIC_LABELS) as TopicId[]).reduce(
+    const byTopic = ALL_TOPICS.reduce(
       (acc, topicId) => {
         acc[topicId] = { right: 0, total: 0 };
         return acc;
@@ -182,6 +249,9 @@ export const ConceptQuizView: React.FC<ConceptQuizViewProps> = ({
 
   const letters = ['A', 'B', 'C', 'D'];
   const totalAllCount = MCQ_BANK.length + DIRECT_ANSWER_BANK.length;
+  const isAllSelected = selectedTopics.length === ALL_TOPICS.length;
+  const isUnits1To3Selected = sameTopics(selectedTopics, UNIT_1_TO_3_TOPICS);
+  const isUnits4To5Selected = sameTopics(selectedTopics, UNIT_4_TO_5_TOPICS);
 
   return (
     <div className="min-w-0 space-y-6">
@@ -190,7 +260,7 @@ export const ConceptQuizView: React.FC<ConceptQuizViewProps> = ({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Concept Mastery · {totalAllCount} Multiple-Choice Questions (Chapters 1–7)
+              Concept Mastery · {totalAllCount} Multiple-Choice Questions (Chapters 1–12)
             </p>
             <h1 className="mt-1 font-display text-2xl font-bold text-slate-900 dark:text-slate-50">
               {quizType === 'all'
@@ -201,17 +271,18 @@ export const ConceptQuizView: React.FC<ConceptQuizViewProps> = ({
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-slate-600 dark:text-slate-300">
               {quizType === 'all'
-                ? `Combined shuffle of all ${MCQ_BANK.length} scenario MCQs and ${DIRECT_ANSWER_BANK.length} concise "What is this?" direct-identification questions across Chapters 1–7.`
+                ? `Combined shuffle of all ${MCQ_BANK.length} scenario MCQs and ${DIRECT_ANSWER_BANK.length} concise "What is this?" direct-identification questions across Chapters 1–12.`
                 : quizType === 'mcq'
                   ? 'Options are balanced in length and closely grouped around adjacent concepts so correct answers cannot be guessed by phrasing or detail.'
-                  : 'Concise "What is this?" multiple-choice questions targeting exact textbook terms, states, APIs, and hardware primitives across Chapters 1–7.'}
+                  : 'Concise "What is this?" multiple-choice questions targeting exact textbook terms, states, APIs, and hardware primitives across Chapters 1–12.'}
             </p>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
+              disabled={questions.length === 0}
               onClick={() => restartQuiz()}
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <Shuffle className="h-4 w-4" />
               <span>Reshuffle Set</span>
@@ -224,7 +295,7 @@ export const ConceptQuizView: React.FC<ConceptQuizViewProps> = ({
           <div className="grid w-full grid-cols-1 gap-1 rounded-md border border-slate-300 bg-slate-100 p-0.5 sm:inline-flex sm:w-auto dark:border-slate-700 dark:bg-slate-800">
             <button
               type="button"
-              onClick={() => restartQuiz('all', topicFilter, countLimit, mode)}
+              onClick={() => restartQuiz('all', selectedTopics, missedOnly, countLimit, mode)}
               className={`shrink-0 whitespace-nowrap rounded px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
                 quizType === 'all'
                   ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-950 dark:text-slate-100'
@@ -235,7 +306,7 @@ export const ConceptQuizView: React.FC<ConceptQuizViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => restartQuiz('mcq', topicFilter, countLimit, mode)}
+              onClick={() => restartQuiz('mcq', selectedTopics, missedOnly, countLimit, mode)}
               className={`shrink-0 whitespace-nowrap rounded px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
                 quizType === 'mcq'
                   ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-950 dark:text-slate-100'
@@ -246,7 +317,7 @@ export const ConceptQuizView: React.FC<ConceptQuizViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => restartQuiz('direct', topicFilter, countLimit, mode)}
+              onClick={() => restartQuiz('direct', selectedTopics, missedOnly, countLimit, mode)}
               className={`shrink-0 whitespace-nowrap rounded px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
                 quizType === 'direct'
                   ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-950 dark:text-slate-100'
@@ -258,47 +329,14 @@ export const ConceptQuizView: React.FC<ConceptQuizViewProps> = ({
           </div>
         </div>
 
-        {/* Filter Bar */}
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <CustomSelect
-            label="Chapter Scope"
-            value={topicFilter}
-            onChange={(val) =>
-              restartQuiz(quizType, val as TopicId | 'all' | 'missed', countLimit, mode)
-            }
-            options={[
-              {
-                value: 'all',
-                label: 'All Chapters (1–7)',
-                meta: `${activeBank.length} MCQs`,
-              },
-              ...(Object.keys(TOPIC_LABELS) as TopicId[]).map(
-                (t): CustomSelectOption => ({
-                  value: t,
-                  group: `${CHAPTER_META[t].unitShort} · ${CHAPTER_META[t].unitTitle}`,
-                  label: CHAPTER_META[t].chapterTitle,
-                  sublabel: `${CHAPTER_META[t].unitShort} · ${CHAPTER_META[t].unitTitle}`,
-                  meta: `${activeBank.filter((q) => q.topic === t).length}`,
-                })
-              ),
-              ...(activeMissedIds.length > 0
-                ? [
-                    {
-                      value: 'missed',
-                      label: 'Missed Questions Only',
-                      meta: `${activeMissedIds.length}`,
-                    },
-                  ]
-                : []),
-            ]}
-          />
-
+        {/* Question Count & Feedback Mode */}
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <CustomSelect
             label="Question Count"
             value={String(countLimit)}
             onChange={(val) => {
               const parsed = val === 'all' ? 'all' : Number(val);
-              restartQuiz(quizType, topicFilter, parsed, mode);
+              restartQuiz(quizType, selectedTopics, missedOnly, parsed, mode);
             }}
             options={[
               { value: '10', label: '10 Questions', meta: 'Quick' },
@@ -317,7 +355,9 @@ export const ConceptQuizView: React.FC<ConceptQuizViewProps> = ({
             <div className="grid grid-cols-2 rounded-lg border border-slate-300 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800">
               <button
                 type="button"
-                onClick={() => restartQuiz(quizType, topicFilter, countLimit, 'practice')}
+                onClick={() =>
+                  restartQuiz(quizType, selectedTopics, missedOnly, countLimit, 'practice')
+                }
                 className={`whitespace-nowrap rounded-md px-2.5 py-2 text-xs font-semibold transition-colors ${
                   mode === 'practice'
                     ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-950 dark:text-slate-100'
@@ -328,7 +368,9 @@ export const ConceptQuizView: React.FC<ConceptQuizViewProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => restartQuiz(quizType, topicFilter, countLimit, 'exam')}
+                onClick={() =>
+                  restartQuiz(quizType, selectedTopics, missedOnly, countLimit, 'exam')
+                }
                 className={`whitespace-nowrap rounded-md px-2.5 py-2 text-xs font-semibold transition-colors ${
                   mode === 'exam'
                     ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-950 dark:text-slate-100'
@@ -338,6 +380,127 @@ export const ConceptQuizView: React.FC<ConceptQuizViewProps> = ({
                 Exam (Grade at End)
               </button>
             </div>
+          </div>
+        </div>
+
+        {/* Multi-Select Chapter Scope Checkboxes */}
+        <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 sm:p-4 dark:border-slate-800 dark:bg-slate-950/40">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Chapter Scope
+              </span>
+              <span className="ml-2 text-xs text-slate-600 tabular-nums dark:text-slate-300">
+                {selectedTopics.length} of {ALL_TOPICS.length} selected · {matchingPoolCount}{' '}
+                matching {matchingPoolCount === 1 ? 'question' : 'questions'}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() =>
+                  restartQuiz(quizType, ALL_TOPICS, missedOnly, countLimit, mode)
+                }
+                className={`shrink-0 whitespace-nowrap rounded border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  isAllSelected
+                    ? 'border-sky-600 bg-sky-600 text-white'
+                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                }`}
+              >
+                All (12)
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  restartQuiz(quizType, UNIT_1_TO_3_TOPICS, missedOnly, countLimit, mode)
+                }
+                className={`shrink-0 whitespace-nowrap rounded border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  isUnits1To3Selected
+                    ? 'border-sky-600 bg-sky-600 text-white'
+                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                }`}
+              >
+                Units 1–3
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  restartQuiz(quizType, UNIT_4_TO_5_TOPICS, missedOnly, countLimit, mode)
+                }
+                className={`shrink-0 whitespace-nowrap rounded border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  isUnits4To5Selected
+                    ? 'border-sky-600 bg-sky-600 text-white'
+                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                }`}
+              >
+                Units 4–5
+              </button>
+              <button
+                type="button"
+                disabled={selectedTopics.length === 0}
+                onClick={() => restartQuiz(quizType, [], missedOnly, countLimit, mode)}
+                className="shrink-0 whitespace-nowrap rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                Clear
+              </button>
+
+              {activeMissedIds.length > 0 && (
+                <label className="ml-1 inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded border border-amber-300 bg-amber-50/80 px-2.5 py-1 text-xs font-semibold text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200">
+                  <input
+                    type="checkbox"
+                    checked={missedOnly}
+                    onChange={(e) =>
+                      restartQuiz(
+                        quizType,
+                        selectedTopics,
+                        e.target.checked,
+                        countLimit,
+                        mode
+                      )
+                    }
+                    className="h-3.5 w-3.5 rounded border-amber-400 text-amber-600 focus:ring-amber-500 dark:border-amber-700 dark:bg-slate-900"
+                  />
+                  <span className="tabular-nums">Missed Only ({activeMissedIds.length})</span>
+                </label>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+            {ALL_TOPICS.map((t) => {
+              const checked = selectedTopics.includes(t);
+              return (
+                <label
+                  key={t}
+                  className={`flex cursor-pointer items-start gap-2.5 rounded-md border px-3 py-2 text-left transition-colors ${
+                    checked
+                      ? 'border-sky-600 bg-sky-50/70 dark:border-sky-500/70 dark:bg-sky-950/30'
+                      : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleTopic(t)}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-sky-600 focus:ring-sky-500 dark:border-slate-600 dark:bg-slate-900"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        {CHAPTER_META[t].unitShort}
+                      </span>
+                      <span className="shrink-0 font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                        {topicCounts[t]}
+                      </span>
+                    </span>
+                    <span className="block truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
+                      {CHAPTER_META[t].chapterTitle}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -363,7 +526,7 @@ export const ConceptQuizView: React.FC<ConceptQuizViewProps> = ({
           )}
         </div>
 
-        {mode === 'exam' && !submitted && (
+        {mode === 'exam' && !submitted && questions.length > 0 && (
           <button
             type="button"
             onClick={handleSubmitExam}
@@ -383,6 +546,58 @@ export const ConceptQuizView: React.FC<ConceptQuizViewProps> = ({
           </button>
         )}
       </div>
+
+      {/* Empty State when 0 chapters or 0 matching questions */}
+      {questions.length === 0 && (
+        <div className="rounded-lg border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
+          <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">
+            {selectedTopics.length === 0
+              ? 'No chapters selected'
+              : 'No missed questions in the selected chapters'}
+          </h2>
+          <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-600 dark:text-slate-300">
+            {selectedTopics.length === 0
+              ? 'Check at least one chapter above or select all chapters to generate a quiz set.'
+              : 'You have not missed any questions in the currently checked chapters, or you can include all questions in these chapters.'}
+          </p>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            {selectedTopics.length === 0 ? (
+              <button
+                type="button"
+                onClick={() =>
+                  restartQuiz(quizType, ALL_TOPICS, missedOnly, countLimit, mode)
+                }
+                className="shrink-0 whitespace-nowrap rounded-md bg-sky-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-sky-700 dark:hover:bg-sky-500"
+              >
+                Select All 12 Chapters
+              </button>
+            ) : (
+              <>
+                {missedOnly && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      restartQuiz(quizType, selectedTopics, false, countLimit, mode)
+                    }
+                    className="shrink-0 whitespace-nowrap rounded-md bg-sky-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-sky-700 dark:hover:bg-sky-500"
+                  >
+                    Turn Off Missed Only
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    restartQuiz(quizType, ALL_TOPICS, missedOnly, countLimit, mode)
+                  }
+                  className="shrink-0 whitespace-nowrap rounded-md border border-slate-300 bg-white px-4 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  Select All 12 Chapters
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Exam Final Score Report */}
       {submitted && (

@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { ConceptQuizView } from './components/ConceptQuizView';
 import { EssayPracticeView } from './components/EssayPracticeView';
 import { FormulaSheetView } from './components/FormulaSheetView';
-import { GlossaryView } from './components/GlossaryView';
 import { Header, NavSection } from './components/Header';
 import { LessonsView } from './components/LessonsView';
 import { MockExamView } from './components/MockExamView';
 import { OverviewView } from './components/OverviewView';
+import { QuickSheetView } from './components/QuickSheetView';
 import { SchedulingPracticeView } from './components/SchedulingPracticeView';
 import { SchedAlg, TopicId } from './types/exam';
 
@@ -276,7 +276,7 @@ export default function App() {
           />
         )}
 
-        {section === 'glossary' && <GlossaryView onOpenLesson={handleOpenLesson} />}
+        {section === 'quicksheet' && <QuickSheetView onOpenLesson={handleOpenLesson} />}
 
         {section === 'formulas' && <FormulaSheetView />}
 

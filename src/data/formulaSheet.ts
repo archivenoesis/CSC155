@@ -221,4 +221,127 @@ export const FORMULA_SECTIONS: FormulaSection[] = [
       },
     ],
   },
+  {
+    id: 'ch8-deadlocks',
+    topic: 'Unit 4 · Ch 8 · Deadlocks & Resource Allocation',
+    title: 'Deadlock Conditions, RAG Cycles, Banker’s Algorithm & Detection',
+    items: [
+      {
+        label: '4 Necessary Conditions (ALL Required)',
+        rule: '(1) Mutual Exclusion  (2) Hold and Wait  (3) No Preemption  (4) Circular Wait   | Break Circular Wait practically via strict lock order F(R_j) > F(R_i).',
+      },
+      {
+        label: 'RAG vs. Wait-For Graph Rules',
+        rule: 'No cycle ⇒ No deadlock  | Single-instance cycle (or Wait-For cycle, O(n^2)) ⇔ Deadlock  | Multi-instance cycle ⇒ Deadlock MAY exist (only necessary).',
+      },
+      {
+        label: "Banker's Equations & Safe State",
+        rule: 'Need = Max − Allocation   | Safe iff ∃ sequence <T_0..T_{n-1}> where Need_i ≤ Work, updating Work += Allocation_i.   | Complexity: O(m · n^2).',
+      },
+      {
+        label: 'Resource-Request Check (Banker)',
+        rule: '1) Request_i ≤ Need_i  2) Request_i ≤ Available  3) Pretend: Available−=Req, Alloc+=Req, Need−=Req  4) Grant ONLY if Safety passes; else restore & wait.',
+      },
+      {
+        label: 'Avoidance vs. Multi-Instance Detection',
+        rule: 'Banker tests Need_i (worst-case future) with all Finish=false  | Detection tests Request_i (now) with Finish[i]=true if Allocation_i==0; complexity O(m · n^2).',
+      },
+    ],
+  },
+  {
+    id: 'ch9-memory',
+    topic: 'Unit 5 Part A · Ch 9 · Main Memory',
+    title: 'MMU Protection, Contiguous Allocation, Paging & TLB EAT',
+    items: [
+      {
+        label: 'Hardware Address Protection',
+        rule: 'base ≤ physical address < base + limit   (Otherwise trap: addressing error).  MMU execution-time relocation: physical = logical + relocation_reg.',
+      },
+      {
+        label: '50-Percent Rule (External Frag)',
+        rule: 'First Fit loses ≈ 0.5 N holes for N allocated blocks ⇒ 0.5N / (N + 0.5N) = 1/3 of total memory rendered unusable by external fragmentation.',
+      },
+      {
+        label: 'Paging Address Split (Page Size P = 2^n)',
+        rule: 'p = floor(logical ÷ P),   d = logical mod P   | Example (1 KB = 1024): 3085 → (p=3, d=13);  42095 → (p=41, d=111)   | Physical = f × P + d.',
+      },
+      {
+        label: 'TLB Effective Access Time (EAT)',
+        rule: 'EAT = α · (ma) + (1 − α) · (2 · ma)   [or α(t+m)+(1−α)(t+2m)]  | ma=10 ns: 80%→12 ns · 95%→10.5 ns · 99%→10.1 ns.',
+      },
+      {
+        label: 'Inverted Page Table Scaling',
+        rule: 'Standard PT = 2^(V_bits − Page_bits) entries PER process  | Inverted PT = ONE table of Physical_RAM / Page_Size entries globally (<pid, p>).',
+      },
+    ],
+  },
+  {
+    id: 'ch10-vm',
+    topic: 'Unit 5 Part B · Ch 10 · Virtual Memory',
+    title: 'Demand Paging EAT, Replacement, Frame Allocation & Working Sets',
+    items: [
+      {
+        label: 'Demand-Paging EAT',
+        rule: 'EAT = (1 − p) × ma + p × t_page_fault   | ma=200ns, pf=8ms: p=0.001 → 8.2 μs (40× slowdown).  <10% slowdown (≤220ns) requires p < 0.0000025 (<1/399,990).',
+      },
+      {
+        label: 'Replacement Fault Benchmarks (3 Frames)',
+        rule: 'OSC string (7,0,1,2,0,3,0,4,...): OPT = 9 ≤ LRU = 12 ≤ FIFO = 15  | Unit 5 Practice #4: OPT = 11 ≤ LRU = 15 ≤ FIFO = 16.',
+      },
+      {
+        label: "Belady's Anomaly & Clock Order",
+        rule: 'FIFO 1,2,3,4,1,2,5,1,2,3,4,5: 3 frames→9 faults, 4 frames→10 faults.  Enhanced Clock victim order: (0,0) → (0,1) → (1,0) → (1,1).',
+      },
+      {
+        label: 'Frame Allocation Formulas',
+        rule: 'Equal: floor(m ÷ n)  | Proportional: a_i = (s_i / S) × m  (62 frames, 10 & 127 pages → 4 & 57 frames)  | Working-Set thrash trigger: D = Σ WSS_i > m.',
+      },
+    ],
+  },
+  {
+    id: 'ch11-storage',
+    topic: 'Unit 5 Part C · Ch 11 · Mass-Storage & RAID',
+    title: 'HDD/NVM Metrics, Disk Scheduling & RAID / MTTDL Math',
+    items: [
+      {
+        label: 'Disk Positioning & Disk Queue Benchmarks',
+        rule: 'Positioning = Seek + Rotational Latency   | 0–199, start 53, queue 98,183,37,122,14,124,65,67: FCFS=640 · SCAN(→0)=236 · SCAN(→199)=331 · C-SCAN=382 (183 svc).',
+      },
+      {
+        label: 'Striping & Array Failure Rates',
+        rule: 'Block-level striping: block i → drive (i mod n) + 1   | N-drive MTBF = Single_MTBF / N   (100 drives × 100,000h = 1,000h = 41.66 days).',
+      },
+      {
+        label: 'Mirrored MTTDL Formula',
+        rule: 'MTTDL(mirror) = MTBF^2 / (2 × MTTR)   | Example: 100,000^2 / (2 × 10) = 500 × 10^6 h ≈ 57,000 years (assumes independent failures).',
+      },
+      {
+        label: 'RAID Protection & Small-Write Cost',
+        rule: '0: 0 fail · 1: 1/pair · 4/5: 1 fail (4 accesses for small RMW write) · 6: 2 fails (P+Q Galois) · 1+0 isolates 1 drive vs. 0+1 drops entire stripe.',
+      },
+    ],
+  },
+  {
+    id: 'ch12-io',
+    topic: 'Unit 5 Part C · Ch 12 · I/O Systems',
+    title: 'Hardware Bus Throughput, Vectors, DMA & I/O Layering',
+    items: [
+      {
+        label: 'Controller Registers & Polling Cycle',
+        rule: '4 registers: status, control, data-in, data-out  | 3-instruction poll loop (read, AND, branch) checks `busy` bit while `command-ready` coordinates host↔controller.',
+      },
+      {
+        label: 'PCIe & Interrupt Vector Partitioning',
+        rule: 'PCIe Gen3 x8 full-duplex throughput = 8 GB/s (Gen3 x16 = 16 GB/s)  | Intel vectors: 0–31 nonmaskable (14 = page fault); 32–255 maskable IRQs (chaining + FLIH/SLIH).',
+      },
+      {
+        label: 'DMA & Vectored I/O',
+        rule: 'DMA uses `DMA-request`/`DMA-acknowledge` + scatter-gather command blocks (1 IRQ per transfer, bus cycle stealing)  | `readv()`/`writev()` avoids double copies.',
+      },
+      {
+        label: 'UNIX I/O Resolution & STREAMS',
+        rule: 'Path → mount table → `/dev` `<major (driver), minor (unit)>` | `ioctl()` escapes to driver & pushes STREAMS modules (stream head ↔ read/write queues ↔ driver end).',
+      },
+    ],
+  },
 ];

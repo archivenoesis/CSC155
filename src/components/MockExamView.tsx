@@ -37,15 +37,18 @@ function shuffleArr<T>(arr: T[]): T[] {
   return copy;
 }
 
-type MockExamSize = 'standard' | 'extended';
+type MockExamSize = 'standard' | 'extended' | 'u45';
 
 function createMockExamPaper(size: MockExamSize = 'standard'): {
   mcqs: ShuffledExamMcq[];
   schedProblems: SchedPresetProblem[];
   essay: EssayPrompt;
 } {
-  const perTopic = size === 'extended' ? 4 : 2;
-  const topics: TopicId[] = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7'];
+  const perTopic = size === 'extended' ? 3 : size === 'u45' ? 3 : 2;
+  const topics: TopicId[] =
+    size === 'u45'
+      ? ['ch8', 'ch9', 'ch10', 'ch11', 'ch12']
+      : ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch9', 'ch10', 'ch11', 'ch12'];
   const selectedMcqs = topics.flatMap((t) =>
     shuffleArr(MCQ_BANK.filter((q) => q.topic === t)).slice(0, perTopic)
   );
@@ -62,7 +65,7 @@ function createMockExamPaper(size: MockExamSize = 'standard'): {
     };
   });
 
-  // Pick distinct scheduling algorithms (2 for standard, 3 for extended)
+  // Pick distinct scheduling algorithms (2 for standard/u45, 3 for extended)
   const firstPool: SchedAlg[] = ['SRTF', 'PP', 'SJF', 'PNP'];
   const alg1 = firstPool[Math.floor(Math.random() * firstPool.length)];
   const alg2: SchedAlg = Math.random() > 0.25 ? 'RR' : 'FCFS';
@@ -79,8 +82,11 @@ function createMockExamPaper(size: MockExamSize = 'standard'): {
     schedProblems.push(generateRandomSchedulingProblem(alg3));
   }
 
-  // Pick 1 random essay prompt
-  const essay = ESSAY_BANK[Math.floor(Math.random() * ESSAY_BANK.length)];
+  // Pick 1 random essay prompt (filter to Units 4–5 when u45 scope is active)
+  const essayPool =
+    size === 'u45' ? ESSAY_BANK.filter((e) => topics.includes(e.topic)) : ESSAY_BANK;
+  const activeEssayPool = essayPool.length > 0 ? essayPool : ESSAY_BANK;
+  const essay = activeEssayPool[Math.floor(Math.random() * activeEssayPool.length)];
 
   return { mcqs, schedProblems, essay };
 }
@@ -91,7 +97,7 @@ export const MockExamView: React.FC<MockExamViewProps> = ({ onRecordMcqAttempt }
   const [mcqAnswers, setMcqAnswers] = useState<Record<string, number>>({});
   const [essayResponse, setEssayResponse] = useState('');
   const [submitted, setSubmitted] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(50 * 60);
+  const [secondsLeft, setSecondsLeft] = useState(60 * 60);
   const [timerRunning, setTimerRunning] = useState(false);
   const [activePart, setActivePart] = useState<'all' | 'part1' | 'part2' | 'part3'>('all');
 
@@ -123,7 +129,7 @@ export const MockExamView: React.FC<MockExamViewProps> = ({ onRecordMcqAttempt }
     setMcqAnswers({});
     setEssayResponse('');
     setSubmitted(false);
-    setSecondsLeft(nextSize === 'extended' ? 75 * 60 : 50 * 60);
+    setSecondsLeft(nextSize === 'extended' ? 90 * 60 : nextSize === 'u45' ? 45 * 60 : 60 * 60);
     setTimerRunning(false);
     setActivePart('all');
   };
@@ -152,13 +158,13 @@ export const MockExamView: React.FC<MockExamViewProps> = ({ onRecordMcqAttempt }
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Full Simulated Exam · Topics 1, 2.1, 2.2 &amp; 3 (Units 1–3) · OSC Chapters 1–7
+              Full Simulated Exam · Units 1–5 · OSC Chapters 1–12
             </p>
             <h1 className="mt-1 font-display text-2xl font-bold text-slate-900 dark:text-slate-50">
               CSC155 Comprehensive Mock Exam
             </h1>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-              {paper.mcqs.length} close-distractor concept MCQs ({examSize === 'extended' ? 4 : 2}{' '}
+              {paper.mcqs.length} close-distractor concept MCQs ({examSize === 'standard' ? 2 : 3}{' '}
               per chapter) · {paper.schedProblems.length} CPU scheduling problem-solving tables (
               {paper.schedProblems.map((p) => SCHED_ALG_SHORT[p.alg]).join(' & ')}) · 1 written
               essay prompt.
@@ -166,28 +172,39 @@ export const MockExamView: React.FC<MockExamViewProps> = ({ onRecordMcqAttempt }
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="grid grid-cols-2 rounded-md border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800">
+            <div className="grid grid-cols-3 rounded-md border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800">
               <button
                 type="button"
                 onClick={() => handleResetExam('standard')}
-                className={`rounded px-2.5 py-1 transition-colors ${
+                className={`whitespace-nowrap rounded px-2.5 py-1 transition-colors ${
                   examSize === 'standard'
                     ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-950 dark:text-slate-100'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100'
                 }`}
               >
-                Standard (14 + 2)
+                Standard (24 + 2)
               </button>
               <button
                 type="button"
                 onClick={() => handleResetExam('extended')}
-                className={`rounded px-2.5 py-1 transition-colors ${
+                className={`whitespace-nowrap rounded px-2.5 py-1 transition-colors ${
                   examSize === 'extended'
                     ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-950 dark:text-slate-100'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100'
                 }`}
               >
-                Extended (28 + 3)
+                Extended (36 + 3)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleResetExam('u45')}
+                className={`whitespace-nowrap rounded px-2.5 py-1 transition-colors ${
+                  examSize === 'u45'
+                    ? 'bg-crimson-700 text-white shadow-xs dark:bg-crimson-600'
+                    : 'text-crimson-700 hover:text-crimson-900 dark:text-crimson-300 dark:hover:text-crimson-100'
+                }`}
+              >
+                Units 4–5 (15 + 2)
               </button>
             </div>
 

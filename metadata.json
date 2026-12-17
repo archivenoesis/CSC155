@@ -1,6 +1,6 @@
 {
   "name": "CSC155 OS Exam Prep",
-  "description": "Operating Systems exam prep grounded in Silberschatz Operating System Concepts (10th Ed.) Chapters 1–5 with structured lessons, side-by-side comparisons, close-distractor MCQs, essay rubrics, and CPU scheduling problem solving.",
+  "description": "Operating Systems exam prep grounded in Silberschatz Operating System Concepts (10th Ed.) Chapters 1–12 (Units 1–5) with structured lessons, side-by-side comparisons, close-distractor MCQs, essay rubrics, and interactive CPU scheduling, deadlock, memory, and storage simulations.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

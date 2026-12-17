@@ -169,7 +169,7 @@ export const DirectAnswerDrill: React.FC<DirectAnswerDrillProps> = ({
             options={[
               {
                 value: 'all',
-                label: 'All Chapters (1–7)',
+                label: 'All Chapters (1–12)',
                 meta: `${DIRECT_ANSWER_BANK.length} prompts`,
               },
               ...(Object.keys(TOPIC_LABELS) as TopicId[]).map(

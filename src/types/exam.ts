@@ -1,4 +1,16 @@
-export type TopicId = 'ch1' | 'ch2' | 'ch3' | 'ch4' | 'ch5' | 'ch6' | 'ch7';
+export type TopicId =
+  | 'ch1'
+  | 'ch2'
+  | 'ch3'
+  | 'ch4'
+  | 'ch5'
+  | 'ch6'
+  | 'ch7'
+  | 'ch8'
+  | 'ch9'
+  | 'ch10'
+  | 'ch11'
+  | 'ch12';
 
 export type SchedAlg = 'FCFS' | 'SJF' | 'SRTF' | 'PNP' | 'PP' | 'RR';
 
@@ -212,6 +224,7 @@ export interface GlossaryTerm {
   term: string;
   topic: TopicId;
   category: string;
+  shortMeaning: string;
   definition: string;
   examTip?: string;
   lessonId?: string;

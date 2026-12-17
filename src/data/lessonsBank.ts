@@ -6,6 +6,11 @@ import { CH4_LESSONS } from './lessons/ch4Lessons';
 import { CH5_LESSONS } from './lessons/ch5Lessons';
 import { CH6_LESSONS } from './lessons/ch6Lessons';
 import { CH7_LESSONS } from './lessons/ch7Lessons';
+import { ch8Lessons } from './lessons/ch8Lessons';
+import { ch9Lessons } from './lessons/ch9Lessons';
+import { ch10Lessons } from './lessons/ch10Lessons';
+import { ch11Lessons } from './lessons/ch11Lessons';
+import { ch12Lessons } from './lessons/ch12Lessons';
 
 export const LESSONS_BANK: LessonItem[] = [
   ...CH1_LESSONS,
@@ -15,4 +20,9 @@ export const LESSONS_BANK: LessonItem[] = [
   ...CH5_LESSONS,
   ...CH6_LESSONS,
   ...CH7_LESSONS,
+  ...ch8Lessons,
+  ...ch9Lessons,
+  ...ch10Lessons,
+  ...ch11Lessons,
+  ...ch12Lessons,
 ];

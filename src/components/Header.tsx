@@ -7,7 +7,7 @@ export type NavSection =
   | 'quiz'
   | 'scheduling'
   | 'essay'
-  | 'glossary'
+  | 'quicksheet'
   | 'formulas'
   | 'mock';
 
@@ -24,7 +24,7 @@ const NAV_ITEMS: { id: Exclude<NavSection, 'mock'>; label: string }[] = [
   { id: 'quiz', label: 'Quizzes' },
   { id: 'scheduling', label: 'Scheduling' },
   { id: 'essay', label: 'Essays' },
-  { id: 'glossary', label: 'Glossary' },
+  { id: 'quicksheet', label: 'Quick Sheet' },
   { id: 'formulas', label: 'Formulas' },
 ];
 
@@ -35,7 +35,7 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleTheme,
 }) => {
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-950/95">
+    <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-950/95">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
         <button
           type="button"

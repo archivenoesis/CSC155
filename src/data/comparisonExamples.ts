@@ -190,4 +190,83 @@ export const COMPARISON_CELL_EXAMPLES: Record<string, Record<number, Record<numb
       2: 'Using `atomic { balance += 50; }`, two conflicting threads roll back and automatically retry if cache lines collide.',
     },
   },
+  'cmp-deadlock-strategies': {
+    0: {
+      1: 'Linux and Windows take no kernel action when two user threads lock `mutexA` and `mutexB` in opposite order.',
+      2: 'Thread 1 and Thread 2 both follow `F(first_mutex)=1 < F(second_mutex)=5`, eliminating any possible circular wait.',
+      3: 'Before granting `Request1=(1,0,2)`, Banker’s checks `<T1, T3, T4, T0, T2>` can still finish all threads.',
+      4: 'MySQL detects a wait-for cycle between two transactions and rolls back the transaction modifying fewer rows.',
+    },
+    1: {
+      2: 'Calling `transaction(checking, savings, 25)` concurrently with `transaction(savings, checking, 50)` still deadlocks without hash ordering.',
+      3: 'In OSC Example 8.6.3.3, `T0` requesting `(0,2,0)` must wait even though `Available=(2,3,0)` has enough free B instances.',
+    },
+  },
+  'cmp-deadlock-rag-banker': {
+    0: {
+      1: 'In Figure 8.5, single-instance `R1, R3` plus cycle `T2→R3→T3→R2→T2` confirms `T1, T2, T3` are permanently deadlocked.',
+      2: 'In Figure 8.6, cycle `T1→R1→T3→R2→T1` exists, yet `T4` holds the 2nd `R2` instance independently and breaks the cycle on exit.',
+      3: 'Safe sequence `<T1, T3, T4, T2, T0>` grows `Work`: `(3,3,2)→(5,3,2)→(7,4,3)→(7,4,5)→(10,4,7)→(10,5,7)`.',
+      4: 'With `Available=(0,0,0)` and `T2` requesting `(0,0,1)`, `T0` finishes to `(0,1,0)`, leaving `T1..T4` deadlocked.',
+    },
+  },
+  'cmp-alloc-frag': {
+    0: {
+      1: 'Holes `100, 500, 200, 300, 600` KB: First Fit places 212→500, 417→600, 112→288, and fails 426 KB.',
+      2: 'Best Fit places 212→300, 417→500, 112→200, and saves the `600 KB` hole so `426 KB` fits (only strategy placing all 4).',
+      3: 'Worst Fit places 212→600 (388 left), 417→500, 112→388, stranding `426 KB`; on Practice #1 it also fails `375 KB`.',
+    },
+  },
+  'cmp-page-tables': {
+    0: {
+      1: 'A 32-bit address with `p1(10)+p2(10)+d(12)` walks an outer directory of 1,024 entries to inner 4 KB page tables.',
+      2: '64-bit clustered table stores 16 consecutive `VPN→PFN` pairs per hash node so sequential arrays miss far less often.',
+      3: '512 MB RAM with 4 KB pages needs only `131,072` (`2^17`) global entries regardless of running process count.',
+    },
+  },
+  'cmp-page-replace': {
+    0: {
+      1: 'OSC reference string (3 frames): FIFO takes `15` faults; Practice #4 (`1,2,3,4,2,1,5,...`) yields `16` FIFO faults.',
+      2: 'OPT hits `9` faults on OSC `7,0,1,...` and `11` faults on Unit 5 Practice #4.',
+      3: 'LRU hits `12` faults on OSC `7,0,1,...` and `15` faults on Unit 5 Practice #4.',
+      4: 'Enhanced Clock prefers evicting `(0,0)` (e.g., clean unmodified code page unused recently) over `(0,1)` dirty page.',
+    },
+  },
+  'cmp-thrash-kernel-alloc': {
+    1: {
+      1: 'Process with `Δ=10` window touches `{1,2,5,6,7}` (`WSS=5`) at `t1`; when `Σ WSS_i > m` frames, OS swaps out one process.',
+      2: 'When fault rate crosses the upper bound, OS adds a frame from free pool; below lower bound, it reclaims one frame.',
+    },
+    2: {
+      1: 'A 35-KB kernel request gets rounded up to a `64-KB` Buddy segment, wasting `29 KB` inside the block.',
+      2: 'Linux `kmem_cache` allocates exact `1.7-KB` `task_struct` slots inside slabs with zero internal fragmentation.',
+    },
+  },
+  'cmp-hdd-nvm-sched': {
+    1: {
+      1: 'Queue `98,183,37,122,14,124,65,67` from `53`: FCFS swings `183→37` and `122→14→124` (`640` cylinders).',
+      2: 'SCAN toward `0` reaches `236` (`53 + 183`); reversing toward `199` first yields `331` (`(199-53)+(199-14)`).',
+      3: 'C-SCAN `53→199→0→37` moves `146 + 199 + 37 = 382` cylinders (or `183` service-only without the jump).',
+    },
+  },
+  'cmp-raid-levels': {
+    0: {
+      1: 'Mirroring two `100,000-h` MTBF drives (`10 h` MTTR) yields `100,000^2 / (2 × 10) = 500×10^6 h ≈ 57,000 years` MTTDL.',
+    },
+    1: {
+      1: 'Updating 1 small block in RAID 4/5 reads old block + old parity, computes XOR diff, and writes new block + new parity (`4` accesses).',
+    },
+    2: {
+      1: 'If drive 1 fails in `RAID 0+1`, its entire 4-drive stripe breaks; in `RAID 1+0`, only that 1 drive is degraded while its partner mirrors.',
+    },
+  },
+  'cmp-io-modes': {
+    0: {
+      1: 'Host checks `busy` bit, writes byte to `data-out` + `command-ready=1`; polling wins when controller responds in nanoseconds.',
+      2: 'PCIe Gen3 x8 transfers `8 GB/s`; Intel vector `0–31` handles nonmaskable traps while `32–255` handles maskable device IRQs.',
+    },
+    1: {
+      1: 'DMA controller steals memory cycles for `c` bytes across scatter-gather descriptors and fires 1 interrupt when `c == 0`.',
+    },
+  },
 };

@@ -303,4 +303,156 @@ export const COMPARISONS_BANK: ComparisonItem[] = [
       ['Lock vs. Lock-Free Alternatives', 'Explicit locks (`pthread_mutex`, `ReentrantLock`)', 'STM/HTM Transactional Memory rollback or immutable functional data'],
     ],
   },
+
+  /* ================= Chapter 8 · Unit 4 (Deadlocks & Resource Allocation) ================= */
+  {
+    id: 'cmp-deadlock-strategies',
+    topic: 'ch8',
+    lessonId: 'deadlock-char',
+    title: 'Deadlock Handling: Ignore vs. Prevention vs. Avoidance vs. Detection & Recovery',
+    realDifference:
+      'Ignoring skips OS runtime checks (leaving correctness to developers); Prevention structurally breaks one of the 4 necessary conditions; Avoidance checks every grant using declared `Max` claims; Detection & Recovery lets cycles form and breaks them via aborts or preemption.',
+    examTrap:
+      'Preventing Circular Wait via total lock ordering is the only broadly practical prevention scheme, yet dynamic object parameters like `transaction(from, to)` still deadlock if locks are not sorted by identity hash or address.',
+    headers: ['Feature', 'Ignore (Ostrich)', 'Prevention (Order / Break Condition)', 'Avoidance (Banker’s / Claim RAG)', 'Detection & Recovery'],
+    rows: [
+      ['Core Mechanism', 'Do nothing in kernel; reboot or kill if hung', 'Deny 1 of 4 conditions (typically Circular Wait: `F(R_j) > F(R_i)`)', 'Require a priori `Max` claims; grant only if resulting state stays safe', 'Allow cycle; periodically check Wait-For Graph / matrix and break cycle'],
+      ['Advance Info & Overhead', 'Zero runtime check overhead', 'Zero matrix checks; developer discipline only', 'Needs `Max` matrix + `O(m · n^2)` check per request', 'No `Max` needed; `O(n^2)` single or `O(m · n^2)` multi-instance check'],
+      ['Utilization & Real Use', 'Highest normal speed; used by Linux & Windows', 'Lowers concurrency if coarse locks used; Linux `lockdep` audits order', 'Can block even when requested instances are currently free', 'Used by transactional DBMS (e.g., MySQL aborts fewest-row victim)'],
+    ],
+  },
+  {
+    id: 'cmp-deadlock-rag-banker',
+    topic: 'ch8',
+    lessonId: 'deadlock-avoid',
+    title: 'RAG Cycle Rules vs. Wait-For Graph vs. Banker’s Algorithm vs. Multi-Instance Detection',
+    realDifference:
+      'A cycle in a single-instance RAG (or Wait-For Graph) is BOTH necessary and sufficient for deadlock, whereas in a multi-instance RAG a cycle is only necessary; Banker’s checks worst-case future `Need = Max - Allocation`, while Detection checks present `Request` under an optimistic finish assumption.',
+    examTrap:
+      'Unsafe state does NOT mean currently deadlocked—threads might release early or never ask for full `Max`. Unsafe means the OS can no longer guarantee a safe sequence if threads demand their maximum.',
+    headers: ['Property', 'Single-Instance RAG / Wait-For', 'Multi-Instance RAG', 'Banker’s Algorithm (Avoidance)', 'Multi-Instance Detection'],
+    rows: [
+      ['Cycle Meaning / Check Basis', 'Cycle ⇔ Deadlock (necessary & sufficient)', 'Cycle ⇒ possible deadlock only (necessary, not sufficient)', 'Checks `Need_i ≤ Work` across worst-case future demands', 'Checks `Request_i ≤ Work` for currently pending requests only'],
+      ['Time Complexity & Init', 'Wait-For Graph cycle search: `O(n^2)`', 'Graph inspection alone inconclusive when `k > 1`', '`O(m · n^2)` per request; all `Finish[i] = false` initially', '`O(m · n^2)`; `Finish[i] = true` initially if `Allocation_i == 0`'],
+      ['Edge / State Semantics', 'Wait-For collapses `T_i → R_q → T_j` into `T_i → T_j`', 'Outside thread releasing extra instance can break cycle', 'Unsafe refuses even free requests; avoids deadlock beforehand', 'Optimistic assumption: unblocked threads release all `Allocation_i`'],
+    ],
+  },
+
+  /* ================= Chapter 9 · Unit 5A (Main Memory) ================= */
+  {
+    id: 'cmp-alloc-frag',
+    topic: 'ch9',
+    lessonId: 'mem-binding-contig',
+    title: 'Contiguous Placement Strategies & External vs. Internal Fragmentation',
+    realDifference:
+      'First Fit takes the first sufficient hole (fastest average search); Best Fit minimizes leftover sliver (creates tiny unusable holes unless exact fit saves a huge hole); Worst Fit splits the largest hole first (often strands large requests); Paging removes external fragmentation completely.',
+    examTrap:
+      'First Fit loses ~0.5 N blocks to external fragmentation (50-percent rule ⇒ 1/3 memory unusable). Paging has ZERO external fragmentation and suffers internal fragmentation ONLY in the last page of a process (average half a page).',
+    headers: ['Dimension', 'First Fit', 'Best Fit', 'Worst Fit'],
+    rows: [
+      ['Selection Rule', 'First hole `≥ request` from scan start or roaming pointer', 'Smallest hole `≥ request` across entire list (or size-sorted)', 'Largest available hole in the list'],
+      ['Typical Leftover & Speed', 'Fastest search; produces large free holes at tail', 'Tiny slivers unless coalesced; must scan full unsorted list', 'Fastest disappearance of big holes; poor in simulations'],
+      ['Fragmentation Profile', 'External fragmentation (~50% rule); compaction needs dynamic binding', 'External fragmentation of tiny unallocatable gaps', 'Worst storage utilization on mixed workloads (e.g., strands 426 KB / 375 KB)'],
+    ],
+  },
+  {
+    id: 'cmp-page-tables',
+    topic: 'ch9',
+    lessonId: 'mem-tables-swap',
+    title: 'Page Table Architectures: Hierarchical vs. Hashed vs. Inverted',
+    realDifference:
+      'Hierarchical page tables stay proportional to active virtual regions but multiply memory walks per TLB miss; Hashed tables handle sparse 64-bit spaces in near O(1); Inverted page tables bound table RAM strictly to physical frames (`m` entries total, not per-process).',
+    examTrap:
+      'With a TLB (hit ratio `α`), one-level paging needs `1` RAM access on hit (hardware parallel lookup) vs. `2` on miss; WITHOUT a TLB, a 4-level hierarchical page table costs `5` memory accesses (4 table levels + 1 data byte) per instruction reference!',
+    headers: ['Architecture', 'Size Scaling', 'TLB-Miss Lookup Cost', 'Shared-Page Caveat & Use Case'],
+    rows: [
+      ['Hierarchical (Multi-Level)', 'Grows with virtual address space active per process (many per-process tables)', '`k + 1` memory reads for `k` levels (x86-64 uses 4-level / 5-level)', 'Easy shared frames across processes; high TLB-miss latency'],
+      ['Hashed / Clustered', 'Proportional to allocated virtual pages in sparse 64-bit spaces', 'Hash virtual page number + walk short bucket chain (~1–2 reads)', 'Clustered entry stores e.g. 16 contiguous `page → frame` pairs per node'],
+      ['Inverted Page Table', 'ONE global table sized to physical frames (`<pid, p>` per frame)', 'Requires auxiliary hash anchor to avoid `O(frames)` linear scan', 'Harder shared memory (each frame entry maps only 1 `<pid, p>`)'],
+    ],
+  },
+
+  /* ================= Chapter 10 · Unit 5B (Virtual Memory) ================= */
+  {
+    id: 'cmp-page-replace',
+    topic: 'ch10',
+    lessonId: 'vm-replacement',
+    title: 'Page Replacement: FIFO vs. OPT vs. LRU vs. Enhanced Second-Chance Clock',
+    realDifference:
+      'FIFO evicts the oldest resident page and can suffer Belady’s anomaly; OPT evicts farthest-future-use (provable lower bound, non-implementable); LRU uses farthest-past-use (stack algorithm, immune to Belady’s); Clock approximates LRU cheaply via `(ref, modify)` bits.',
+    examTrap:
+      'An Enhanced Second-Chance scan inspects up to 4 passes favoring clean unreferenced `(0,0)` before dirty unreferenced `(0,1)`—skipping writeback halves page-fault disk I/O!',
+    headers: ['Algorithm', 'Victim Selection Rule', 'Belady Anomaly & Stack Property', 'Hardware Cost & Practicality'],
+    rows: [
+      ['FIFO', 'Longest time sitting in memory (head of queue)', 'NOT a stack algorithm — Belady’s anomaly possible (`1,2,3,4,1,2,5,1,2,3,4,5`: 3→9, 4→10)', 'Trivial queue pointer; ignores frequency/recency'],
+      ['Optimal (OPT / MIN)', 'Longest time until NEXT reference in future', 'Stack algorithm — immune to Belady’s anomaly (minimum faults)', 'Impossible in online OS; offline benchmark floor'],
+      ['LRU', 'Longest time since LAST reference (backward OPT)', 'Stack algorithm — immune to Belady’s anomaly', 'Exact form too costly per instruction (full counters or doubly linked stack)'],
+      ['Clock / Enhanced `(R, M)`', 'Circular scan clearing `R=1→0`; prefers `(0,0)` → `(0,1)` → `(1,0)` → `(1,1)`', 'Degrades to FIFO if all reference bits stay `1`', 'Practical OS choice using hardware `ref` + dirty `modify` bits'],
+    ],
+  },
+  {
+    id: 'cmp-thrash-kernel-alloc',
+    topic: 'ch10',
+    lessonId: 'vm-alloc-thrash',
+    title: 'Thrashing Control (Working-Set vs. PFF) & Kernel Allocators (Buddy vs. Slab)',
+    realDifference:
+      'Global replacement steals frames across processes for higher throughput, whereas Local replacement isolates thrashing; Working-Set sums active pages over window Δ (`D = Σ WSS_i`), whereas PFF reacts directly to measured fault rate bounds; Slab avoids Buddy’s power-of-2 internal waste.',
+    headers: ['Comparison Axis', 'Option A', 'Option B'],
+    rows: [
+      ['Frame Pool Scope', 'Global replacement: higher utilization, fault rate depends on neighbors', 'Local replacement: isolates each process; prevents cascading thrashing'],
+      ['Thrashing Control', 'Working-Set (`Δ`): suspend a process when `Σ WSS_i > m` frames', 'Page-Fault Frequency (PFF): give frame above upper bound; reclaim below lower bound'],
+      ['Kernel Memory Allocation', 'Buddy System: power-of-2 coalescing (up to 50% internal fragmentation)', 'Slab Allocator: pre-initialized object caches (`task_struct`, inodes) = 0 internal frag'],
+    ],
+  },
+
+  /* ================= Chapter 11 · Unit 5C (Mass-Storage & RAID) ================= */
+  {
+    id: 'cmp-hdd-nvm-sched',
+    topic: 'ch11',
+    lessonId: 'storage-sched',
+    title: 'Storage Media (HDD vs. NVM/SSD) & I/O Scheduling (FCFS, SCAN, C-SCAN, Linux)',
+    realDifference:
+      'HDD random-access time is dominated by mechanical seek + rotational latency (hundreds of IOPS), making elevator sorting (SCAN / C-SCAN) vital; NVM/SSD has zero moving heads (hundreds of thousands of IOPS) but cannot overwrite pages without block erase, causing GC write amplification.',
+    examTrap:
+      'Watch C-SCAN direction and return-sweep convention: moving 53→199→0→37 gives 382 cylinders counting return sweep, or 183 service-only! Also check SCAN initial direction: 53→0 is 236 cylinders vs. 53→199 is 331 cylinders.',
+    headers: ['Mechanism / Policy', 'Core Behavior & Example Count', 'Tradeoff / OS Choice'],
+    rows: [
+      ['HDD vs. NVM (SSD)', 'Mechanical platters/seek (~ms); NVM NAND pages + FTL (~μs), block erase + wear limit', 'HDD: cheap capacity/consistent writes; NVM: 20% over-provisioning, wear leveling, write amplification'],
+      ['FCFS vs. SCAN vs. C-SCAN', 'Exam queue `98,183,37,122,14,124,65,67` from 53: FCFS `640`, SCAN→0 `236`, SCAN→199 `331`, C-SCAN `382 (183)`', 'FCFS fair/slow; SCAN favors middle or recently swept end; C-SCAN gives uniform wait time'],
+      ['Linux Storage Schedulers', 'Deadline (C-SCAN batches + 500 ms expiry), CFQ (per-process queues), NOOP (FCFS + merge)', 'Use Deadline/CFQ for rotating SATA HDDs; use NOOP/blk-mq simple merge on fast NVMe SSDs'],
+    ],
+  },
+  {
+    id: 'cmp-raid-levels',
+    topic: 'ch11',
+    lessonId: 'storage-attach-raid',
+    title: 'RAID 0 / 1 / 4 / 5 / 6 vs. RAID 0+1 / 1+0 (+ ZFS vs. Object Storage)',
+    realDifference:
+      'RAID 1 mirrors every drive (50% overhead, fast 2× read & fastest rebuild); RAID 5 distributes single XOR parity across N+1 drives (avoids RAID 4’s single parity bottleneck); RAID 6 uses dual P+Q Galois coding to survive 2 failures; RAID 1+0 survives a failure better than 0+1.',
+    examTrap:
+      'A small write (<1 full stripe) on RAID 4 or RAID 5 triggers a Read-Modify-Write cycle requiring 4 disk accesses (read old data + old parity, write new data + new parity). RAID protects against physical media failure only—NOT software bugs or controller corruption (which ZFS pointer-stored checksums catch).',
+    headers: ['Level / System', 'Organization & Fault Tolerance', 'Capacity Overhead & Performance Note'],
+    rows: [
+      ['RAID 0 / RAID 1', '0: block striping (0 failures survived) · 1: mirrored pairs (1 failure per pair)', '0: 0% overhead, max speed · 1: 50% overhead, trivial rebuild, 2× reads'],
+      ['RAID 4 vs. RAID 5 vs. RAID 6', '4: dedicated P (1 fail) · 5: distributed P (1 fail) · 6: P+Q Galois (2 fails)', 'N/(N+1) usable for 4/5, N/(N+2) for 6; small writes cost 4 I/Os (RMW cycle)'],
+      ['RAID 0+1 vs. RAID 1+0', '0+1: stripe then mirror (1 fail disables whole stripe) · 1+0: mirror then stripe (1 fail disables only 1 drive)', 'RAID 1+0 retains higher fault resilience under multi-drive failures across pairs'],
+      ['ZFS vs. Object Storage', 'ZFS: pooled RAID + end-to-end parent-pointer checksums · Object: flat ID / content-addressed pools', 'ZFS self-heals silent bit rot; Object stores (S3, HDFS, Ceph) scale horizontally on commodity nodes'],
+    ],
+  },
+
+  /* ================= Chapter 12 · Unit 5C (I/O Systems) ================= */
+  {
+    id: 'cmp-io-modes',
+    topic: 'ch12',
+    lessonId: 'io-hardware-app',
+    title: 'Hardware Transfer (Polling vs. Interrupts vs. DMA) & App I/O (Blocking vs. Nonblocking vs. Async)',
+    realDifference:
+      'Polling busy-waits on the status `busy` bit (best for ultra-fast or saturated devices); Interrupts notify the CPU asynchronously via IRQ + FLIH/SLIH; DMA offloads multi-byte RAM transfers via cycle stealing. At the syscall layer, Nonblocking `read()` returns immediately with partial/0 bytes, whereas Async `read()` performs the full transfer in background and signals later.',
+    headers: ['Layer / Mode', 'Control & CPU Involvement', 'Best Fit & Pitfall'],
+    rows: [
+      ['Polling (PIO) vs. Interrupts', 'Polling loops 3 instructions checking `busy`; Interrupt hardware saves state and dispatches vector', 'Polling wins if ready immediately; Interrupts avoid wasting idle cycles between slow events'],
+      ['DMA vs. DVMA & Scatter-Gather', 'DMA engine transfers contiguous/vectored command block via `DMA-req`/`DMA-ack` (cycle stealing)', 'One interrupt per block instead of per byte; DVMA uses virtual addresses between devices without main RAM'],
+      ['Blocking vs. Nonblocking vs. Async', 'Blocking suspends caller in wait queue; Nonblocking returns available bytes now; Async finishes full transfer later', 'Blocking is simplest to code; Async + `readv()`/`writev()` vectored scatter-gather maximizes throughput'],
+    ],
+  },
 ];

@@ -37,7 +37,22 @@ interface LessonsViewProps {
   onPracticeSchedulingAlg: (alg: SchedAlg) => void;
 }
 
-const TOPIC_ORDER: TopicId[] = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7'];
+const TOPIC_ORDER: TopicId[] = [
+  'ch1',
+  'ch2',
+  'ch3',
+  'ch4',
+  'ch5',
+  'ch6',
+  'ch7',
+  'ch8',
+  'ch9',
+  'ch10',
+  'ch11',
+  'ch12',
+];
+
+const UNIT_5_TOPICS: ReadonlySet<TopicId> = new Set(['ch9', 'ch10', 'ch11', 'ch12']);
 
 export const LessonsView: React.FC<LessonsViewProps> = ({
   reviewedIds,
@@ -193,7 +208,7 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-slate-600 dark:text-slate-300">
               Start from zero OS background with plain-English explanations, everyday analogies,
-              side-by-side X vs. Y comparisons, and interactive walkthroughs across Chapters 1–7.
+              side-by-side X vs. Y comparisons, and interactive walkthroughs across Chapters 1–12.
             </p>
           </div>
 
@@ -454,7 +469,7 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
 
           {/* Desktop Syllabus Sidebar */}
           <aside className="hidden min-w-0 space-y-5 lg:col-span-4 lg:block">
-            {TOPIC_ORDER.map((topicId) => {
+            {TOPIC_ORDER.filter((t) => t !== 'ch8' && !UNIT_5_TOPICS.has(t)).map((topicId) => {
               const items = LESSONS_BANK.filter((l) => l.topic === topicId);
               const meta = CHAPTER_META[topicId];
               return (
@@ -518,6 +533,164 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
                 </div>
               );
             })}
+
+            {/* Unit 4: Deadlocks & Resource Allocation (following PNG unit layout) */}
+            {(() => {
+              const items = LESSONS_BANK.filter((l) => l.topic === 'ch8');
+              const meta = CHAPTER_META.ch8;
+              return (
+                <div className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                  <div className="border-b border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-800/70">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-400">
+                      {meta.unitShort} · {meta.unitTitle}
+                    </div>
+                    <div className="mt-0.5 text-xs font-bold text-slate-900 dark:text-slate-100">
+                      {meta.chapterTitle}
+                    </div>
+                    <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                      Readings: OSC Ch. 8 · Unit 4 Deadlocks Slides
+                    </div>
+                  </div>
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {items.map((item) => {
+                      const isActive = item.id === lesson.id;
+                      const isDone = reviewedSet.has(item.id);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => selectLesson(item.id)}
+                          className={`flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition-colors ${
+                            isActive
+                              ? 'bg-sky-50/80 text-sky-950 dark:bg-sky-950/60 dark:text-sky-100'
+                              : 'bg-white text-slate-700 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/60'
+                          }`}
+                        >
+                          <span
+                            className={`mt-0.5 font-mono text-xs font-bold tabular-nums ${
+                              isActive
+                                ? 'text-sky-700 dark:text-sky-400'
+                                : 'text-slate-400 dark:text-slate-500'
+                            }`}
+                          >
+                            {String(item.number).padStart(2, '0')}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div
+                              className={`text-xs font-semibold leading-snug ${
+                                isActive
+                                  ? 'text-slate-900 dark:text-slate-50'
+                                  : 'text-slate-800 dark:text-slate-200'
+                              }`}
+                            >
+                              {item.title}
+                            </div>
+                            <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                              {item.source}
+                            </div>
+                          </div>
+                          {isDone && (
+                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Unit 5: Memory, Virtual Memory & Disk/Storage Management */}
+            <div className="overflow-hidden rounded-lg border border-crimson-300 bg-white dark:border-crimson-800 dark:bg-slate-900">
+              <div className="border-b border-crimson-200 bg-crimson-50/80 px-3.5 py-2.5 dark:border-crimson-900/70 dark:bg-crimson-950/40">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-crimson-800 dark:text-crimson-300">
+                  Unit 5 · Ch. 9–12
+                </div>
+                <div className="mt-1 text-xs font-bold text-slate-900 dark:text-slate-100">
+                  Memory, Virtual Memory &amp; Disk/Storage Management
+                </div>
+                <div className="mt-1 text-[11px] text-slate-600 dark:text-slate-300">
+                  Readings: OSC Ch. 9–10 (Memory), Ch. 11–12 (Storage &amp; I/O), Unit 5 Slides
+                </div>
+              </div>
+
+              {(['ch9', 'ch10', 'ch11', 'ch12'] as TopicId[]).map((topicId) => {
+                const items = LESSONS_BANK.filter((l) => l.topic === topicId);
+                const meta = CHAPTER_META[topicId];
+                return (
+                  <div key={topicId} className="border-b border-slate-100 last:border-b-0 dark:border-slate-800">
+                    <div className="border-b border-slate-100 bg-slate-50/90 px-3.5 py-1.5 dark:border-slate-800 dark:bg-slate-800/60">
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-crimson-700 dark:text-crimson-300">
+                        {meta.unitShort}
+                      </div>
+                      <div className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                        {meta.chapterTitle}
+                      </div>
+                    </div>
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {items.map((item) => {
+                        const isActive = item.id === lesson.id;
+                        const isDone = reviewedSet.has(item.id);
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => selectLesson(item.id)}
+                            className={`flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition-colors ${
+                              isActive
+                                ? 'bg-crimson-50 text-crimson-950 dark:bg-crimson-950/50 dark:text-crimson-100'
+                                : 'bg-white text-slate-700 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/60'
+                            }`}
+                          >
+                            <span
+                              className={`mt-0.5 font-mono text-xs font-bold tabular-nums ${
+                                isActive
+                                  ? 'text-crimson-700 dark:text-crimson-300'
+                                  : 'text-slate-400 dark:text-slate-500'
+                              }`}
+                            >
+                              {String(item.number).padStart(2, '0')}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div
+                                className={`text-xs font-semibold leading-snug ${
+                                  isActive
+                                    ? 'text-slate-900 dark:text-slate-50'
+                                    : 'text-slate-800 dark:text-slate-200'
+                                }`}
+                              >
+                                {item.title}
+                              </div>
+                              <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                                {item.source}
+                              </div>
+                            </div>
+                            {isDone && (
+                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {/* Optional Resource callout mirroring PNG */}
+              <div className="border-t border-crimson-200 bg-slate-50/80 px-3.5 py-2.5 dark:border-crimson-900/60 dark:bg-slate-800/50">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Optional Study Note · Memory Hierarchy
+                </div>
+                <button
+                  type="button"
+                  onClick={() => selectLesson('mem-paging-tlb')}
+                  className="mt-1 flex w-full items-center justify-between gap-2 text-left text-xs font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
+                >
+                  <span>Why Cache &amp; TLB Hierarchy Matter</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                </button>
+              </div>
+            </div>
           </aside>
 
           {/* Active Lesson Content */}

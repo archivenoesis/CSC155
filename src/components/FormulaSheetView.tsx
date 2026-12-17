@@ -30,8 +30,7 @@ export const FormulaSheetView: React.FC = () => {
             Formulas, Rules &amp; Scheduling Conventions
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            Verify exact Chapters 1–7 definitions and paper tie-breaking rules before starting a
-            timed mock exam.
+            Verify exact Chapters 1–12 definitions and rules before starting a timed mock exam.
           </p>
         </div>
 

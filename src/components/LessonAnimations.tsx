@@ -27,6 +27,13 @@ import {
   RaceAndAtomicsVisualizer,
   SemaphorePriorityVisualizer,
 } from './visualizations/SyncVisuals';
+import {
+  DeadlockBankerSim,
+  DiskStorageRaidSim,
+  IoTransferSim,
+  MemoryContiguousPagingSim,
+  PageReplacementSim,
+} from './visualizations/Unit45Visuals';
 
 const ANIMATED_CONCEPT_LESSON_IDS = new Set([
   'os-intro',
@@ -42,6 +49,21 @@ const ANIMATED_CONCEPT_LESSON_IDS = new Set([
   'sync-sem-mon',
   'sync-classic',
   'sync-impl',
+  'deadlock-char',
+  'deadlock-avoid',
+  'deadlock-detect',
+  'mem-binding-contig',
+  'mem-paging-tlb',
+  'mem-tables-swap',
+  'vm-demand-cow',
+  'vm-replacement',
+  'vm-alloc-thrash',
+  'storage-hw-geom',
+  'storage-sched',
+  'storage-mgmt',
+  'storage-attach-raid',
+  'io-hardware-app',
+  'io-kernel-perf',
 ]);
 
 export function hasLessonAnimation(lesson: LessonItem): boolean {
@@ -874,6 +896,30 @@ export const LessonAnimationPanel: React.FC<{ lesson: LessonItem }> = ({ lesson 
       return <ClassicSyncVisualizer />;
     case 'sync-impl':
       return <MonitorJavaPosixVisualizer />;
+    case 'deadlock-char':
+      return <DeadlockBankerSim initialPresetId="ex8633-safe" />;
+    case 'deadlock-avoid':
+      return <DeadlockBankerSim initialPresetId="ex8633-t1-grant" />;
+    case 'deadlock-detect':
+      return <DeadlockBankerSim initialPresetId="det-872-deadlock" />;
+    case 'mem-binding-contig':
+      return <MemoryContiguousPagingSim initialTab="contig" />;
+    case 'mem-paging-tlb':
+    case 'mem-tables-swap':
+      return <MemoryContiguousPagingSim initialTab="paging" />;
+    case 'vm-demand-cow':
+    case 'vm-replacement':
+    case 'vm-alloc-thrash':
+      return <PageReplacementSim />;
+    case 'storage-hw-geom':
+    case 'storage-sched':
+    case 'storage-mgmt':
+      return <DiskStorageRaidSim initialTab="disk" />;
+    case 'storage-attach-raid':
+      return <DiskStorageRaidSim initialTab="raid" />;
+    case 'io-hardware-app':
+    case 'io-kernel-perf':
+      return <IoTransferSim />;
     default:
       return null;
   }

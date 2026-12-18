@@ -104,7 +104,7 @@ export const ConceptQuizView: React.FC<ConceptQuizViewProps> = ({
 }) => {
   const [quizType, setQuizType] = useState<'all' | 'mcq' | 'direct'>(initialMode);
   const [selectedTopics, setSelectedTopics] = useState<TopicId[]>(() =>
-    initialTopic === 'all' ? ALL_TOPICS : [initialTopic]
+    initialTopic === 'all' ? UNIT_4_TO_5_TOPICS : [initialTopic]
   );
   const [missedOnly, setMissedOnly] = useState(false);
   const [missedIdsSnapshot, setMissedIdsSnapshot] = useState<string[]>(() =>
@@ -120,7 +120,7 @@ export const ConceptQuizView: React.FC<ConceptQuizViewProps> = ({
 
   useEffect(() => {
     setQuizType(initialMode);
-    setSelectedTopics(initialTopic === 'all' ? ALL_TOPICS : [initialTopic]);
+    setSelectedTopics(initialTopic === 'all' ? UNIT_4_TO_5_TOPICS : [initialTopic]);
     setMissedOnly(false);
     setAnswers({});
     setFlagged({});
@@ -260,7 +260,15 @@ export const ConceptQuizView: React.FC<ConceptQuizViewProps> = ({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Concept Mastery · {totalAllCount} Multiple-Choice Questions (Chapters 1–12)
+              Concept Mastery · {totalAllCount} Multiple-Choice Questions (
+              {isUnits4To5Selected
+                ? 'Units 4–5 · Ch. 8–12 Active'
+                : isUnits1To3Selected
+                  ? 'Units 1–3 · Ch. 1–7 Active'
+                  : isAllSelected
+                    ? 'All Chapters 1–12'
+                    : `${selectedTopics.length} Chapter${selectedTopics.length === 1 ? '' : 's'} Selected`}
+              )
             </p>
             <h1 className="mt-1 font-display text-2xl font-bold text-slate-900 dark:text-slate-50">
               {quizType === 'all'
@@ -271,10 +279,10 @@ export const ConceptQuizView: React.FC<ConceptQuizViewProps> = ({
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-slate-600 dark:text-slate-300">
               {quizType === 'all'
-                ? `Combined shuffle of all ${MCQ_BANK.length} scenario MCQs and ${DIRECT_ANSWER_BANK.length} concise "What is this?" direct-identification questions across Chapters 1–12.`
+                ? `Combined shuffle of scenario MCQs (${MCQ_BANK.length} bank) and "What is this?" direct-identification questions (${DIRECT_ANSWER_BANK.length} bank), defaulting to Units 4–5 (Chapters 8–12).`
                 : quizType === 'mcq'
                   ? 'Options are balanced in length and closely grouped around adjacent concepts so correct answers cannot be guessed by phrasing or detail.'
-                  : 'Concise "What is this?" multiple-choice questions targeting exact textbook terms, states, APIs, and hardware primitives across Chapters 1–12.'}
+                  : 'Concise "What is this?" multiple-choice questions targeting exact textbook terms, states, APIs, and hardware primitives.'}
             </p>
           </div>
           <div className="flex items-center gap-2">

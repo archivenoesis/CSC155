@@ -12,18 +12,28 @@ interface EssayPracticeViewProps {
   onToggleRubric: (essayId: string, pointIndex: number, totalPoints: number) => void;
 }
 
+const UNIT_4_TO_5_SET = new Set<TopicId>(['ch8', 'ch9', 'ch10', 'ch11', 'ch12']);
+
 export const EssayPracticeView: React.FC<EssayPracticeViewProps> = ({
   drafts,
   checkedRubrics,
   onSaveDraft,
   onToggleRubric,
 }) => {
-  const [topicFilter, setTopicFilter] = useState<TopicId | 'all'>('all');
-  const [activeId, setActiveId] = useState<string>(ESSAY_BANK[0].id);
+  const [topicFilter, setTopicFilter] = useState<TopicId | 'u45' | 'all'>('u45');
+  const [activeId, setActiveId] = useState<string>(
+    () => ESSAY_BANK.find((e) => UNIT_4_TO_5_SET.has(e.topic))?.id || ESSAY_BANK[0].id
+  );
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
+
+  const u45Count = useMemo(
+    () => ESSAY_BANK.filter((e) => UNIT_4_TO_5_SET.has(e.topic)).length,
+    []
+  );
 
   const filteredEssays = useMemo(() => {
     if (topicFilter === 'all') return ESSAY_BANK;
+    if (topicFilter === 'u45') return ESSAY_BANK.filter((e) => UNIT_4_TO_5_SET.has(e.topic));
     return ESSAY_BANK.filter((e) => e.topic === topicFilter);
   }, [topicFilter]);
 
@@ -42,18 +52,33 @@ export const EssayPracticeView: React.FC<EssayPracticeViewProps> = ({
   return (
     <div className="min-w-0 space-y-6">
       <div className="border-b border-slate-200 pb-5 dark:border-slate-800">
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          Written Exam Preparation · {ESSAY_BANK.length} High-Probability Prompts
+        <p className="text-xs font-semibold uppercase tracking-wider text-crimson-700 dark:text-crimson-400">
+          Written Exam Preparation · Units 4–5 Focus ({u45Count} prompts) · {ESSAY_BANK.length} Total
         </p>
         <h1 className="mt-1 font-display text-2xl font-bold text-slate-900 dark:text-slate-50">
           OS Essay Practice &amp; Rubric Checklists
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-600 dark:text-slate-300">
-          Practice drafting structured written exam responses across Chapters 1–12 and grade
-          yourself against key concept checkpoints.
+          Focused on Units 4 &amp; 5 (Chapters 8–12) by default, with all Chapters 1–12 prompts
+          one click away.
         </p>
 
         <div className="mt-4 flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setTopicFilter('u45');
+              const first = ESSAY_BANK.find((e) => UNIT_4_TO_5_SET.has(e.topic));
+              if (first) setActiveId(first.id);
+            }}
+            className={`rounded-md border px-3 py-1 text-xs font-semibold transition-colors ${
+              topicFilter === 'u45'
+                ? 'border-crimson-700 bg-crimson-700 text-white dark:border-crimson-600 dark:bg-crimson-600'
+                : 'border-slate-200 bg-white text-crimson-700 hover:border-crimson-400 dark:border-slate-700 dark:bg-slate-900 dark:text-crimson-300'
+            }`}
+          >
+            Units 4–5 ({u45Count})
+          </button>
           <button
             type="button"
             onClick={() => setTopicFilter('all')}

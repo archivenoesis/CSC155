@@ -28,6 +28,7 @@ import { GanttChart } from './GanttChart';
 import { hasLessonAnimation, LessonAnimationPanel } from './LessonAnimations';
 import { LessonSummaryBacktrack } from './LessonSummaryBacktrack';
 import { LessonSectionDiagram } from './visualizations/LessonVectorDiagrams';
+import { LabModuleId } from './LaboratoryView';
 
 interface LessonsViewProps {
   reviewedIds: string[];
@@ -35,9 +36,15 @@ interface LessonsViewProps {
   onToggleReviewed: (lessonId: string) => void;
   onPracticeTopicQuiz: (topic: TopicId) => void;
   onPracticeSchedulingAlg: (alg: SchedAlg) => void;
+  onOpenLab?: (labId: LabModuleId) => void;
 }
 
 const TOPIC_ORDER: TopicId[] = [
+  'ch8',
+  'ch9',
+  'ch10',
+  'ch11',
+  'ch12',
   'ch1',
   'ch2',
   'ch3',
@@ -45,14 +52,12 @@ const TOPIC_ORDER: TopicId[] = [
   'ch5',
   'ch6',
   'ch7',
-  'ch8',
-  'ch9',
-  'ch10',
-  'ch11',
-  'ch12',
 ];
 
+const UNIT_45_SET: ReadonlySet<TopicId> = new Set(['ch8', 'ch9', 'ch10', 'ch11', 'ch12']);
 const UNIT_5_TOPICS: ReadonlySet<TopicId> = new Set(['ch9', 'ch10', 'ch11', 'ch12']);
+
+const DEFAULT_U45_LESSON_ID = 'deadlock-char';
 
 export const LessonsView: React.FC<LessonsViewProps> = ({
   reviewedIds,
@@ -60,16 +65,22 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
   onToggleReviewed,
   onPracticeTopicQuiz,
   onPracticeSchedulingAlg,
+  onOpenLab,
 }) => {
   const [viewMode, setViewMode] = useState<'lessons' | 'comparisons'>('lessons');
+  const [lessonScope, setLessonScope] = useState<'u45' | 'all'>(() => {
+    if (!initialLessonId) return 'u45';
+    const found = LESSONS_BANK.find((l) => l.id === initialLessonId);
+    return found && !UNIT_45_SET.has(found.topic) ? 'all' : 'u45';
+  });
   const [activeLessonId, setActiveLessonId] = useState<string>(
-    initialLessonId || LESSONS_BANK[0].id
+    initialLessonId || DEFAULT_U45_LESSON_ID
   );
   const [innerTab, setInnerTab] = useState<'notes' | 'walkthrough' | 'animation'>('notes');
   const [stepIdx, setStepIdx] = useState<number>(0);
   const [pendingSectionIdx, setPendingSectionIdx] = useState<number | null>(null);
   const [visitHistory, setVisitHistory] = useState<string[]>(() => [
-    initialLessonId || LESSONS_BANK[0].id,
+    initialLessonId || DEFAULT_U45_LESSON_ID,
   ]);
   const [lectureViewer, setLectureViewer] = useState<{
     youtubeId: string;
@@ -77,7 +88,7 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
   } | null>(null);
 
   // Comparisons directory filter state
-  const [cmpTopic, setCmpTopic] = useState<TopicId | 'all'>('all');
+  const [cmpTopic, setCmpTopic] = useState<TopicId | 'u45' | 'all'>('u45');
   const [cmpQuery, setCmpQuery] = useState('');
   const [activeExamples, setActiveExamples] = useState<
     Record<string, { rIdx: number; cIdx: number } | null>
@@ -93,6 +104,10 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
   useEffect(() => {
     if (initialLessonId) {
       setActiveLessonId(initialLessonId);
+      const found = LESSONS_BANK.find((l) => l.id === initialLessonId);
+      if (found && !UNIT_45_SET.has(found.topic)) {
+        setLessonScope('all');
+      }
       setVisitHistory((prev) =>
         prev[prev.length - 1] === initialLessonId ? prev : [...prev, initialLessonId]
       );
@@ -130,7 +145,8 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
   const filteredComparisons = useMemo(() => {
     const q = cmpQuery.trim().toLowerCase();
     return COMPARISONS_BANK.filter((item) => {
-      if (cmpTopic !== 'all' && item.topic !== cmpTopic) return false;
+      if (cmpTopic === 'u45' && !UNIT_45_SET.has(item.topic)) return false;
+      if (cmpTopic !== 'all' && cmpTopic !== 'u45' && item.topic !== cmpTopic) return false;
       if (!q) return true;
       return (
         item.title.toLowerCase().includes(q) ||
@@ -254,6 +270,17 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
           {/* Filter + Search Bar */}
           <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setCmpTopic('u45')}
+                className={`rounded-md border px-3 py-1 text-xs font-semibold transition-colors ${
+                  cmpTopic === 'u45'
+                    ? 'border-crimson-700 bg-crimson-700 text-white dark:border-crimson-600 dark:bg-crimson-600'
+                    : 'border-slate-200 bg-slate-50 text-crimson-700 hover:border-crimson-400 dark:border-slate-700 dark:bg-slate-800 dark:text-crimson-300'
+                }`}
+              >
+                Units 4–5 ({COMPARISONS_BANK.filter((c) => UNIT_45_SET.has(c.topic)).length})
+              </button>
               <button
                 type="button"
                 onClick={() => setCmpTopic('all')}
@@ -467,81 +494,42 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
             />
           </div>
 
-          {/* Desktop Syllabus Sidebar */}
+          {/* Desktop Syllabus Sidebar: Units 4 & 5 FIRST */}
           <aside className="hidden min-w-0 space-y-5 lg:col-span-4 lg:block">
-            {TOPIC_ORDER.filter((t) => t !== 'ch8' && !UNIT_5_TOPICS.has(t)).map((topicId) => {
-              const items = LESSONS_BANK.filter((l) => l.topic === topicId);
-              const meta = CHAPTER_META[topicId];
-              return (
-                <div
-                  key={topicId}
-                  className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
-                >
-                  <div className="border-b border-slate-200 bg-slate-50 px-3.5 py-2 dark:border-slate-800 dark:bg-slate-800/70">
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-400">
-                      {meta.unitShort} · {meta.unitTitle}
-                    </div>
-                    <div className="mt-0.5 text-xs font-bold text-slate-800 dark:text-slate-100">
-                      {meta.chapterTitle}
-                    </div>
-                  </div>
-                  <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {items.map((item) => {
-                      const isActive = item.id === lesson.id;
-                      const isDone = reviewedSet.has(item.id);
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => selectLesson(item.id)}
-                          className={`flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition-colors ${
-                            isActive
-                              ? 'bg-sky-50/80 text-sky-950 dark:bg-sky-950/60 dark:text-sky-100'
-                              : 'bg-white text-slate-700 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/60'
-                          }`}
-                        >
-                          <span
-                            className={`mt-0.5 font-mono text-xs font-bold tabular-nums ${
-                              isActive
-                                ? 'text-sky-700 dark:text-sky-400'
-                                : 'text-slate-400 dark:text-slate-500'
-                            }`}
-                          >
-                            {String(item.number).padStart(2, '0')}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <div
-                              className={`text-xs font-semibold leading-snug ${
-                                isActive
-                                  ? 'text-slate-900 dark:text-slate-50'
-                                  : 'text-slate-800 dark:text-slate-200'
-                              }`}
-                            >
-                              {item.title}
-                            </div>
-                            <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                              {item.source}
-                            </div>
-                          </div>
-                          {isDone && (
-                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
+            {/* Scope toggle */}
+            <div className="grid grid-cols-2 rounded-md border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800">
+              <button
+                type="button"
+                onClick={() => setLessonScope('u45')}
+                className={`rounded px-2.5 py-1.5 transition-colors ${
+                  lessonScope === 'u45'
+                    ? 'bg-crimson-700 text-white shadow-xs dark:bg-crimson-600'
+                    : 'text-crimson-700 dark:text-crimson-300'
+                }`}
+              >
+                Units 4–5 Focus (Ch. 8–12)
+              </button>
+              <button
+                type="button"
+                onClick={() => setLessonScope('all')}
+                className={`rounded px-2.5 py-1.5 transition-colors ${
+                  lessonScope === 'all'
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-950 dark:text-slate-100'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                All Units 1–5 (Ch. 1–12)
+              </button>
+            </div>
 
-            {/* Unit 4: Deadlocks & Resource Allocation (following PNG unit layout) */}
+            {/* Unit 4: Deadlocks & Resource Allocation */}
             {(() => {
               const items = LESSONS_BANK.filter((l) => l.topic === 'ch8');
               const meta = CHAPTER_META.ch8;
               return (
                 <div className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                   <div className="border-b border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-800/70">
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-400">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-crimson-700 dark:text-crimson-400">
                       {meta.unitShort} · {meta.unitTitle}
                     </div>
                     <div className="mt-0.5 text-xs font-bold text-slate-900 dark:text-slate-100">
@@ -562,14 +550,14 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
                           onClick={() => selectLesson(item.id)}
                           className={`flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition-colors ${
                             isActive
-                              ? 'bg-sky-50/80 text-sky-950 dark:bg-sky-950/60 dark:text-sky-100'
+                              ? 'bg-crimson-50/80 text-crimson-950 dark:bg-crimson-950/50 dark:text-crimson-100'
                               : 'bg-white text-slate-700 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/60'
                           }`}
                         >
                           <span
                             className={`mt-0.5 font-mono text-xs font-bold tabular-nums ${
                               isActive
-                                ? 'text-sky-700 dark:text-sky-400'
+                                ? 'text-crimson-700 dark:text-crimson-400'
                                 : 'text-slate-400 dark:text-slate-500'
                             }`}
                           >
@@ -676,7 +664,6 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
                 );
               })}
 
-              {/* Optional Resource callout mirroring PNG */}
               <div className="border-t border-crimson-200 bg-slate-50/80 px-3.5 py-2.5 dark:border-crimson-900/60 dark:bg-slate-800/50">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Optional Study Note · Memory Hierarchy
@@ -691,6 +678,72 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
                 </button>
               </div>
             </div>
+
+            {lessonScope === 'all' &&
+              TOPIC_ORDER.filter((t) => !UNIT_45_SET.has(t)).map((topicId) => {
+                const items = LESSONS_BANK.filter((l) => l.topic === topicId);
+                const meta = CHAPTER_META[topicId];
+                return (
+                  <div
+                    key={topicId}
+                    className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <div className="border-b border-slate-200 bg-slate-50 px-3.5 py-2 dark:border-slate-800 dark:bg-slate-800/70">
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-400">
+                        {meta.unitShort} · {meta.unitTitle}
+                      </div>
+                      <div className="mt-0.5 text-xs font-bold text-slate-800 dark:text-slate-100">
+                        {meta.chapterTitle}
+                      </div>
+                    </div>
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {items.map((item) => {
+                        const isActive = item.id === lesson.id;
+                        const isDone = reviewedSet.has(item.id);
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => selectLesson(item.id)}
+                            className={`flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition-colors ${
+                              isActive
+                                ? 'bg-sky-50/80 text-sky-950 dark:bg-sky-950/60 dark:text-sky-100'
+                                : 'bg-white text-slate-700 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/60'
+                            }`}
+                          >
+                            <span
+                              className={`mt-0.5 font-mono text-xs font-bold tabular-nums ${
+                                isActive
+                                  ? 'text-sky-700 dark:text-sky-400'
+                                  : 'text-slate-400 dark:text-slate-500'
+                              }`}
+                            >
+                              {String(item.number).padStart(2, '0')}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div
+                                className={`text-xs font-semibold leading-snug ${
+                                  isActive
+                                    ? 'text-slate-900 dark:text-slate-50'
+                                    : 'text-slate-800 dark:text-slate-200'
+                                }`}
+                              >
+                                {item.title}
+                              </div>
+                              <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                                {item.source}
+                              </div>
+                            </div>
+                            {isDone && (
+                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
           </aside>
 
           {/* Active Lesson Content */}
@@ -1313,6 +1366,26 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
                     >
                       <Calculator className="h-3.5 w-3.5" />
                       <span>Open {lesson.linkedAlg} Lab</span>
+                    </button>
+                  )}
+
+                  {onOpenLab && UNIT_45_SET.has(lesson.topic) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const map: Record<string, LabModuleId> = {
+                          ch8: 'deadlocks',
+                          ch9: 'memory',
+                          ch10: 'virtual-memory',
+                          ch11: 'storage-raid',
+                          ch12: 'storage-raid',
+                        };
+                        onOpenLab(map[lesson.topic] || 'deadlocks');
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-crimson-600 bg-crimson-50 px-3 py-1.5 text-xs font-semibold text-crimson-900 hover:bg-crimson-100 dark:border-crimson-700 dark:bg-crimson-950/60 dark:text-crimson-200 dark:hover:bg-crimson-900/60"
+                    >
+                      <Calculator className="h-3.5 w-3.5" />
+                      <span>Open Problem-Solving Lab</span>
                     </button>
                   )}
                 </div>

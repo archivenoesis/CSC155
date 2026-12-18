@@ -7,7 +7,7 @@ import { LessonsView } from './components/LessonsView';
 import { MockExamView } from './components/MockExamView';
 import { OverviewView } from './components/OverviewView';
 import { QuickSheetView } from './components/QuickSheetView';
-import { LaboratoryView } from './components/LaboratoryView';
+import { LaboratoryView, LabModuleId } from './components/LaboratoryView';
 import { SchedAlg, TopicId } from './types/exam';
 
 interface PersistedProgress {
@@ -79,6 +79,7 @@ export default function App() {
   const [quizTopic, setQuizTopic] = useState<TopicId | 'all'>('all');
   const [quizMode, setQuizMode] = useState<'all' | 'mcq' | 'direct'>('all');
   const [targetLessonId, setTargetLessonId] = useState<string | undefined>(undefined);
+  const [targetLab, setTargetLab] = useState<LabModuleId>('deadlocks');
   const [schedAlg, setSchedAlg] = useState<SchedAlg>('FCFS');
 
   useEffect(() => {
@@ -123,6 +124,12 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleOpenLab = (labId: LabModuleId) => {
+    setTargetLab(labId);
+    setSection('laboratory');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleToggleLessonReviewed = (lessonId: string) => {
     setProgress((prev) => {
       const exists = prev.reviewedLessonIds.includes(lessonId);
@@ -144,6 +151,7 @@ export default function App() {
 
   const handlePracticeSchedulingAlg = (alg: SchedAlg) => {
     setSchedAlg(alg);
+    setTargetLab('cpu-scheduling');
     setSection('laboratory');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -235,6 +243,8 @@ export default function App() {
             essayDrafts={progress.essayDrafts}
             onNavigate={handleNavigate}
             onOpenDirectDrill={handleOpenDirectDrill}
+            onOpenLab={handleOpenLab}
+            onOpenLesson={handleOpenLesson}
           />
         )}
 
@@ -245,6 +255,7 @@ export default function App() {
             onToggleReviewed={handleToggleLessonReviewed}
             onPracticeTopicQuiz={handlePracticeTopicQuiz}
             onPracticeSchedulingAlg={handlePracticeSchedulingAlg}
+            onOpenLab={handleOpenLab}
           />
         )}
 
@@ -260,8 +271,9 @@ export default function App() {
 
         {section === 'laboratory' && (
           <LaboratoryView
-            key={`sched-${schedAlg}`}
+            key={`lab-${targetLab}-${schedAlg}`}
             solvedProblemIds={progress.solvedSchedIds}
+            initialLab={targetLab}
             initialAlg={schedAlg}
             onMarkProblemSolved={handleMarkProblemSolved}
           />

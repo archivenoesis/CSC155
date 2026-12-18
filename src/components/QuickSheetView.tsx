@@ -20,10 +20,15 @@ interface QuickSheetViewProps {
   onOpenLesson: (lessonId: string) => void;
 }
 
-type UnitFilter = 'all' | 'u1' | 'u2' | 'u3' | 'u4' | 'u5';
+type UnitFilter = 'u45' | 'all' | 'u1' | 'u2' | 'u3' | 'u4' | 'u5';
 type DensityMode = 'short' | 'detailed';
 
 const UNIT_FILTERS: { id: UnitFilter; label: string; topics: TopicId[] }[] = [
+  {
+    id: 'u45',
+    label: 'Units 4–5 (Ch. 8–12)',
+    topics: ['ch8', 'ch9', 'ch10', 'ch11', 'ch12'],
+  },
   {
     id: 'all',
     label: 'All (Ch. 1–12)',
@@ -57,7 +62,7 @@ function highlightText(text: string, query: string): React.ReactNode {
 }
 
 export const QuickSheetView: React.FC<QuickSheetViewProps> = ({ onOpenLesson }) => {
-  const [unitFilter, setUnitFilter] = useState<UnitFilter>('all');
+  const [unitFilter, setUnitFilter] = useState<UnitFilter>('u45');
   const [density, setDensity] = useState<DensityMode>('short');
   const [hideMeanings, setHideMeanings] = useState(false);
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});

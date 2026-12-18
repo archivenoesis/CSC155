@@ -8,7 +8,22 @@ import {
 } from 'lucide-react';
 import { ESSAY_BANK } from '../data/essayBank';
 import { MCQ_BANK, TOPIC_LABELS } from '../data/mcqBank';
+import {
+  BANKER_PRESET_PROBLEMS,
+  CONTIGUOUS_PRESETS,
+  DISK_SCHED_PRESETS,
+  PAGE_REPLACE_PRESETS,
+} from '../data/unit45Problems';
 import { generateRandomSchedulingProblem, SCHED_ALG_SHORT } from '../lib/scheduler';
+import {
+  BankerProblem,
+  DiskAlgo,
+  PageReplaceAlgo,
+  solveBankerProblem,
+  solveContiguousAllocation,
+  solveDiskScheduling,
+  solvePageReplacement,
+} from '../lib/unit45Solvers';
 import {
   EssayPrompt,
   McqQuestion,
@@ -37,11 +52,21 @@ function shuffleArr<T>(arr: T[]): T[] {
   return copy;
 }
 
-type MockExamSize = 'standard' | 'extended' | 'u45';
+type MockExamSize = 'u45' | 'standard' | 'extended';
 
-function createMockExamPaper(size: MockExamSize = 'standard'): {
+interface Unit45ExamProblems {
+  banker: BankerProblem;
+  pageTrace: (typeof PAGE_REPLACE_PRESETS)[number];
+  pageAlgo: PageReplaceAlgo;
+  diskPreset: (typeof DISK_SCHED_PRESETS)[number];
+  diskAlgo: DiskAlgo;
+  contigPreset: (typeof CONTIGUOUS_PRESETS)[number];
+}
+
+function createMockExamPaper(size: MockExamSize = 'u45'): {
   mcqs: ShuffledExamMcq[];
   schedProblems: SchedPresetProblem[];
+  u45Problems: Unit45ExamProblems;
   essay: EssayPrompt;
 } {
   const perTopic = size === 'extended' ? 3 : size === 'u45' ? 3 : 2;
@@ -65,7 +90,7 @@ function createMockExamPaper(size: MockExamSize = 'standard'): {
     };
   });
 
-  // Pick distinct scheduling algorithms (2 for standard/u45, 3 for extended)
+  // Pick distinct scheduling algorithms (for standard/extended full-course mocks)
   const firstPool: SchedAlg[] = ['SRTF', 'PP', 'SJF', 'PNP'];
   const alg1 = firstPool[Math.floor(Math.random() * firstPool.length)];
   const alg2: SchedAlg = Math.random() > 0.25 ? 'RR' : 'FCFS';
@@ -82,24 +107,48 @@ function createMockExamPaper(size: MockExamSize = 'standard'): {
     schedProblems.push(generateRandomSchedulingProblem(alg3));
   }
 
+  // Unit 4-5 quantitative problem set for 'u45' mock exam
+  const bankerPool = BANKER_PRESET_PROBLEMS.filter((p) => p.mode !== 'detect');
+  const banker = bankerPool[Math.floor(Math.random() * bankerPool.length)];
+  const pageTrace =
+    PAGE_REPLACE_PRESETS[Math.floor(Math.random() * PAGE_REPLACE_PRESETS.length)];
+  const pageAlgos: PageReplaceAlgo[] = ['FIFO', 'OPT', 'LRU'];
+  const pageAlgo = pageAlgos[Math.floor(Math.random() * pageAlgos.length)];
+  const diskPreset = DISK_SCHED_PRESETS[0];
+  const diskAlgos: DiskAlgo[] = ['fcfs', 'scan-0', 'scan-max', 'cscan'];
+  const diskAlgo = diskAlgos[Math.floor(Math.random() * diskAlgos.length)];
+  const contigPreset =
+    CONTIGUOUS_PRESETS[Math.floor(Math.random() * CONTIGUOUS_PRESETS.length)];
+
   // Pick 1 random essay prompt (filter to Units 4–5 when u45 scope is active)
   const essayPool =
     size === 'u45' ? ESSAY_BANK.filter((e) => topics.includes(e.topic)) : ESSAY_BANK;
   const activeEssayPool = essayPool.length > 0 ? essayPool : ESSAY_BANK;
   const essay = activeEssayPool[Math.floor(Math.random() * activeEssayPool.length)];
 
-  return { mcqs, schedProblems, essay };
+  return {
+    mcqs,
+    schedProblems,
+    u45Problems: { banker, pageTrace, pageAlgo, diskPreset, diskAlgo, contigPreset },
+    essay,
+  };
 }
 
 export const MockExamView: React.FC<MockExamViewProps> = ({ onRecordMcqAttempt }) => {
-  const [examSize, setExamSize] = useState<MockExamSize>('standard');
-  const [paper, setPaper] = useState(() => createMockExamPaper('standard'));
+  const [examSize, setExamSize] = useState<MockExamSize>('u45');
+  const [paper, setPaper] = useState(() => createMockExamPaper('u45'));
   const [mcqAnswers, setMcqAnswers] = useState<Record<string, number>>({});
   const [essayResponse, setEssayResponse] = useState('');
   const [submitted, setSubmitted] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(60 * 60);
+  const [secondsLeft, setSecondsLeft] = useState(45 * 60);
   const [timerRunning, setTimerRunning] = useState(false);
   const [activePart, setActivePart] = useState<'all' | 'part1' | 'part2' | 'part3'>('all');
+
+  // Unit 4-5 Part II student inputs
+  const [u45BankerVerdict, setU45BankerVerdict] = useState('');
+  const [u45PageFaults, setU45PageFaults] = useState('');
+  const [u45DiskCyls, setU45DiskCyls] = useState('');
+  const [u45BestFitPlaced, setU45BestFitPlaced] = useState('');
 
   useEffect(() => {
     if (!timerRunning || submitted) return;
@@ -123,11 +172,68 @@ export const MockExamView: React.FC<MockExamViewProps> = ({ onRecordMcqAttempt }
     return right;
   }, [paper.mcqs, mcqAnswers]);
 
+  // Exact solutions for Unit 4-5 Part II problems
+  const u45Solutions = useMemo(() => {
+    const bankerSol = solveBankerProblem(paper.u45Problems.banker);
+    const expectedBankerVerdict =
+      paper.u45Problems.banker.mode === 'request'
+        ? bankerSol.requestVerdict === 'grant_safe'
+          ? 'safe'
+          : 'unsafe'
+        : bankerSol.isSafeOrDeadlockFree
+          ? 'safe'
+          : 'unsafe';
+    const pageSol = solvePageReplacement(
+      paper.u45Problems.pageTrace.refs,
+      paper.u45Problems.pageTrace.frames,
+      paper.u45Problems.pageAlgo
+    );
+    const diskSol = solveDiskScheduling(
+      paper.u45Problems.diskPreset.headStart,
+      paper.u45Problems.diskPreset.queue,
+      paper.u45Problems.diskPreset.maxCylinder,
+      paper.u45Problems.diskAlgo
+    );
+    const contigSol = solveContiguousAllocation(
+      paper.u45Problems.contigPreset.holes,
+      paper.u45Problems.contigPreset.requests,
+      'best'
+    );
+    return { bankerSol, expectedBankerVerdict, pageSol, diskSol, contigSol };
+  }, [paper.u45Problems]);
+
+  const u45Part2Score = useMemo(() => {
+    let ok = 0;
+    if (u45BankerVerdict === u45Solutions.expectedBankerVerdict) ok++;
+    if (u45PageFaults.trim() === String(u45Solutions.pageSol.faults)) ok++;
+    const diskNum = Number(u45DiskCyls.trim());
+    if (
+      u45DiskCyls.trim() !== '' &&
+      (diskNum === u45Solutions.diskSol.totalMovement ||
+        (u45Solutions.diskSol.serviceOnlyMovement !== undefined &&
+          diskNum === u45Solutions.diskSol.serviceOnlyMovement))
+    ) {
+      ok++;
+    }
+    if (u45BestFitPlaced.trim() === String(u45Solutions.contigSol.placedCount)) ok++;
+    return ok;
+  }, [
+    u45BankerVerdict,
+    u45PageFaults,
+    u45DiskCyls,
+    u45BestFitPlaced,
+    u45Solutions,
+  ]);
+
   const handleResetExam = (nextSize: MockExamSize = examSize) => {
     setExamSize(nextSize);
     setPaper(createMockExamPaper(nextSize));
     setMcqAnswers({});
     setEssayResponse('');
+    setU45BankerVerdict('');
+    setU45PageFaults('');
+    setU45DiskCyls('');
+    setU45BestFitPlaced('');
     setSubmitted(false);
     setSecondsLeft(nextSize === 'extended' ? 90 * 60 : nextSize === 'u45' ? 45 * 60 : 60 * 60);
     setTimerRunning(false);
@@ -157,22 +263,36 @@ export const MockExamView: React.FC<MockExamViewProps> = ({ onRecordMcqAttempt }
       <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Full Simulated Exam · Units 1–5 · OSC Chapters 1–12
+            <p className="text-xs font-semibold uppercase tracking-wider text-crimson-700 dark:text-crimson-400">
+              {examSize === 'u45'
+                ? 'Simulated Units 4–5 Exam · OSC Chapters 8–12'
+                : 'Full Simulated Exam · Units 1–5 · OSC Chapters 1–12'}
             </p>
             <h1 className="mt-1 font-display text-2xl font-bold text-slate-900 dark:text-slate-50">
-              CSC155 Comprehensive Mock Exam
+              {examSize === 'u45'
+                ? 'Units 4 & 5 Practice Mock Exam'
+                : 'CSC155 Comprehensive Mock Exam'}
             </h1>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-              {paper.mcqs.length} close-distractor concept MCQs ({examSize === 'standard' ? 2 : 3}{' '}
-              per chapter) · {paper.schedProblems.length} CPU scheduling problem-solving tables (
-              {paper.schedProblems.map((p) => SCHED_ALG_SHORT[p.alg]).join(' & ')}) · 1 written
-              essay prompt.
+              {examSize === 'u45'
+                ? `${paper.mcqs.length} Units 4–5 MCQs (3 per ch. 8–12) · 4 quantitative problem-solving items (Banker's, Best-Fit, Page Replacement, Disk Scheduling) · 1 Units 4–5 essay.`
+                : `${paper.mcqs.length} close-distractor concept MCQs · ${paper.schedProblems.length} CPU scheduling problem-solving tables (${paper.schedProblems.map((p) => SCHED_ALG_SHORT[p.alg]).join(' & ')}) · 1 written essay prompt.`}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="grid grid-cols-3 rounded-md border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800">
+              <button
+                type="button"
+                onClick={() => handleResetExam('u45')}
+                className={`whitespace-nowrap rounded px-2.5 py-1 transition-colors ${
+                  examSize === 'u45'
+                    ? 'bg-crimson-700 text-white shadow-xs dark:bg-crimson-600'
+                    : 'text-crimson-700 hover:text-crimson-900 dark:text-crimson-300 dark:hover:text-crimson-100'
+                }`}
+              >
+                Units 4–5 (15 + 4)
+              </button>
               <button
                 type="button"
                 onClick={() => handleResetExam('standard')}
@@ -182,7 +302,7 @@ export const MockExamView: React.FC<MockExamViewProps> = ({ onRecordMcqAttempt }
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100'
                 }`}
               >
-                Standard (24 + 2)
+                Full Std (24 + 2)
               </button>
               <button
                 type="button"
@@ -193,18 +313,7 @@ export const MockExamView: React.FC<MockExamViewProps> = ({ onRecordMcqAttempt }
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100'
                 }`}
               >
-                Extended (36 + 3)
-              </button>
-              <button
-                type="button"
-                onClick={() => handleResetExam('u45')}
-                className={`whitespace-nowrap rounded px-2.5 py-1 transition-colors ${
-                  examSize === 'u45'
-                    ? 'bg-crimson-700 text-white shadow-xs dark:bg-crimson-600'
-                    : 'text-crimson-700 hover:text-crimson-900 dark:text-crimson-300 dark:hover:text-crimson-100'
-                }`}
-              >
-                Units 4–5 (15 + 2)
+                Full Ext (36 + 3)
               </button>
             </div>
 
@@ -239,7 +348,13 @@ export const MockExamView: React.FC<MockExamViewProps> = ({ onRecordMcqAttempt }
             {[
               { id: 'all', label: 'Full Exam View' },
               { id: 'part1', label: `Part I: MCQs (${answeredMcqs}/${paper.mcqs.length})` },
-              { id: 'part2', label: `Part II: CPU Scheduling (${paper.schedProblems.length})` },
+              {
+                id: 'part2',
+                label:
+                  examSize === 'u45'
+                    ? 'Part II: Units 4–5 Problems (4)'
+                    : `Part II: CPU Scheduling (${paper.schedProblems.length})`,
+              },
               { id: 'part3', label: `Part III: Essay (${essayWords}w)` },
             ].map((tab) => (
               <button
@@ -282,15 +397,18 @@ export const MockExamView: React.FC<MockExamViewProps> = ({ onRecordMcqAttempt }
                 Part I · Concept MCQs
               </div>
               <div className="mt-1 font-display text-xl font-bold text-slate-900 dark:text-slate-100">
-                {mcqScore} / {paper.mcqs.length} ({Math.round((mcqScore / paper.mcqs.length) * 100)}%)
+                {mcqScore} / {paper.mcqs.length} (
+                {Math.round((mcqScore / paper.mcqs.length) * 100)}%)
               </div>
             </div>
-            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/60">
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 tabular-nums dark:border-slate-800 dark:bg-slate-800/60">
               <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Part II · CPU Scheduling
+                Part II · Problem Solving
               </div>
-              <div className="mt-1 text-sm font-semibold text-slate-800 dark:text-slate-200">
-                Cell-by-cell grades &amp; exact Gantt charts unlocked below.
+              <div className="mt-1 font-display text-xl font-bold text-slate-900 dark:text-slate-100">
+                {examSize === 'u45'
+                  ? `${u45Part2Score} / 4 exact`
+                  : 'Solutions unlocked below'}
               </div>
             </div>
             <div className="rounded-md border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/60">
@@ -411,27 +529,196 @@ export const MockExamView: React.FC<MockExamViewProps> = ({ onRecordMcqAttempt }
         </section>
       )}
 
-      {/* Part II: CPU Scheduling */}
+      {/* Part II: Units 4-5 Quantitative Problems OR Full-Course CPU Scheduling */}
       {(activePart === 'all' || activePart === 'part2') && (
         <section className="space-y-4">
           <div className="border-b border-slate-200 pb-2 dark:border-slate-800">
             <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">
-              Part II · CPU Scheduling Problem Solving ({paper.schedProblems.length} Problems)
+              {examSize === 'u45'
+                ? 'Part II · Units 4 & 5 Quantitative Problem Solving (4 Problems)'
+                : `Part II · CPU Scheduling Problem Solving (${paper.schedProblems.length} Problems)`}
             </h2>
           </div>
 
-          {paper.schedProblems.map((prob, idx) => (
-            <SchedulingSolverCard
-              key={prob.id}
-              problemId={prob.id}
-              title={`Scheduling Problem ${idx + 1}: ${SCHED_ALG_SHORT[prob.alg]}`}
-              subtitle={prob.sourceNote}
-              procs={prob.procs}
-              opt={prob.opt}
-              examMode
-              forceReveal={submitted}
-            />
-          ))}
+          {examSize === 'u45' ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              {/* Problem 1: Banker's Safe / Request Decision */}
+              <div className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="text-xs font-semibold uppercase tracking-wider text-crimson-700 dark:text-crimson-400">
+                  Problem 1 · Unit 4 (Ch. 8) · Banker&rsquo;s Algorithm
+                </div>
+                <h3 className="mt-1 font-display text-base font-bold text-slate-900 dark:text-slate-100">
+                  {paper.u45Problems.banker.title}
+                </h3>
+                <div className="mt-2 overflow-x-auto rounded border border-slate-200 dark:border-slate-800">
+                  <table className="w-full text-left font-mono text-[11px] tabular-nums">
+                    <thead className="bg-slate-50 dark:bg-slate-800">
+                      <tr>
+                        <th className="px-2 py-1">T</th>
+                        <th className="px-2 py-1">Alloc</th>
+                        <th className="px-2 py-1">Max</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                      {paper.u45Problems.banker.alloc.map((row, i) => (
+                        <tr key={i}>
+                          <td className="px-2 py-1 font-bold">T{i}</td>
+                          <td className="px-2 py-1">({row.join(',')})</td>
+                          <td className="px-2 py-1">
+                            ({paper.u45Problems.banker.maxOrReq[i].join(',')})
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="mt-2 font-mono text-xs text-slate-700 dark:text-slate-300">
+                  Avail = ({paper.u45Problems.banker.avail.join(', ')})
+                  {paper.u45Problems.banker.request &&
+                    ` · Req_T${paper.u45Problems.banker.request.threadIdx} = (${paper.u45Problems.banker.request.vector.join(', ')})`}
+                </div>
+                <div className="mt-3 flex gap-2">
+                  {[
+                    { id: 'safe', label: 'Safe / Grant' },
+                    { id: 'unsafe', label: 'Unsafe / Wait' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      disabled={submitted}
+                      onClick={() => setU45BankerVerdict(opt.id)}
+                      className={`flex-1 rounded border px-2.5 py-1.5 text-xs font-semibold ${
+                        submitted && opt.id === u45Solutions.expectedBankerVerdict
+                          ? 'border-emerald-500 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200'
+                          : u45BankerVerdict === opt.id
+                            ? 'border-sky-600 bg-sky-50 text-sky-900 dark:bg-sky-950/50 dark:text-sky-200'
+                            : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                {submitted && (
+                  <p className="mt-2 text-xs font-mono text-slate-600 dark:text-slate-300">
+                    Answer: {u45Solutions.expectedBankerVerdict.toUpperCase()}
+                    {u45Solutions.bankerSol.isSafeOrDeadlockFree &&
+                      ` <${u45Solutions.bankerSol.safeSequence.map((t) => `T${t}`).join(', ')}>`}
+                  </p>
+                )}
+              </div>
+
+              {/* Problem 2: Contiguous Best-Fit Placement Count */}
+              <div className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="text-xs font-semibold uppercase tracking-wider text-crimson-700 dark:text-crimson-400">
+                  Problem 2 · Unit 5 Part A (Ch. 9) · Best-Fit Allocation
+                </div>
+                <h3 className="mt-1 font-display text-base font-bold text-slate-900 dark:text-slate-100">
+                  How Many Requests Succeed Under Best Fit?
+                </h3>
+                <div className="mt-2 space-y-1 rounded border border-slate-200 bg-slate-50 p-2.5 font-mono text-xs tabular-nums dark:border-slate-800 dark:bg-slate-800/50">
+                  <div>Holes: [{paper.u45Problems.contigPreset.holes.join(', ')}] KB</div>
+                  <div>Requests: [{paper.u45Problems.contigPreset.requests.join(', ')}] KB</div>
+                </div>
+                <label className="mt-3 block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  Requests successfully placed (out of {paper.u45Problems.contigPreset.requests.length}):
+                  <input
+                    type="number"
+                    disabled={submitted}
+                    value={u45BestFitPlaced}
+                    onChange={(e) => setU45BestFitPlaced(e.target.value)}
+                    placeholder="e.g. 4"
+                    className="mt-1.5 w-full rounded border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm tabular-nums dark:border-slate-700 dark:bg-slate-950"
+                  />
+                </label>
+                {submitted && (
+                  <p className="mt-2 text-xs font-mono text-slate-600 dark:text-slate-300">
+                    Exact Best Fit: {u45Solutions.contigSol.placedCount}/
+                    {paper.u45Problems.contigPreset.requests.length} placed (Final holes: [
+                    {u45Solutions.contigSol.finalHoles.join(', ')}])
+                  </p>
+                )}
+              </div>
+
+              {/* Problem 3: Page Replacement Total Faults */}
+              <div className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="text-xs font-semibold uppercase tracking-wider text-crimson-700 dark:text-crimson-400">
+                  Problem 3 · Unit 5 Part B (Ch. 10) · Page Replacement ({paper.u45Problems.pageAlgo})
+                </div>
+                <h3 className="mt-1 font-display text-base font-bold text-slate-900 dark:text-slate-100">
+                  Compute Total Page Faults ({paper.u45Problems.pageTrace.frames} Frames)
+                </h3>
+                <div className="mt-2 rounded border border-slate-200 bg-slate-50 p-2.5 font-mono text-xs tabular-nums dark:border-slate-800 dark:bg-slate-800/50">
+                  Trace: {paper.u45Problems.pageTrace.refs.join(', ')}
+                </div>
+                <label className="mt-3 block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  Total Page Faults under {paper.u45Problems.pageAlgo}:
+                  <input
+                    type="number"
+                    disabled={submitted}
+                    value={u45PageFaults}
+                    onChange={(e) => setU45PageFaults(e.target.value)}
+                    placeholder="e.g. 12"
+                    className="mt-1.5 w-full rounded border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm tabular-nums dark:border-slate-700 dark:bg-slate-950"
+                  />
+                </label>
+                {submitted && (
+                  <p className="mt-2 text-xs font-mono text-slate-600 dark:text-slate-300">
+                    Exact {paper.u45Problems.pageAlgo}: {u45Solutions.pageSol.faults} page faults (
+                    {u45Solutions.pageSol.hits} hits)
+                  </p>
+                )}
+              </div>
+
+              {/* Problem 4: Disk Scheduling Head Movement */}
+              <div className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="text-xs font-semibold uppercase tracking-wider text-crimson-700 dark:text-crimson-400">
+                  Problem 4 · Unit 5 Part C (Ch. 11) · Disk Scheduling (
+                  {paper.u45Problems.diskAlgo.toUpperCase()})
+                </div>
+                <h3 className="mt-1 font-display text-base font-bold text-slate-900 dark:text-slate-100">
+                  Compute Total Cylinder Head Movement
+                </h3>
+                <div className="mt-2 space-y-1 rounded border border-slate-200 bg-slate-50 p-2.5 font-mono text-xs tabular-nums dark:border-slate-800 dark:bg-slate-800/50">
+                  <div>
+                    0–{paper.u45Problems.diskPreset.maxCylinder} · Start ={' '}
+                    {paper.u45Problems.diskPreset.headStart}
+                  </div>
+                  <div>Queue: {paper.u45Problems.diskPreset.queue.join(', ')}</div>
+                </div>
+                <label className="mt-3 block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  Total Head Movement (cylinders):
+                  <input
+                    type="number"
+                    disabled={submitted}
+                    value={u45DiskCyls}
+                    onChange={(e) => setU45DiskCyls(e.target.value)}
+                    placeholder="e.g. 331"
+                    className="mt-1.5 w-full rounded border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm tabular-nums dark:border-slate-700 dark:bg-slate-950"
+                  />
+                </label>
+                {submitted && (
+                  <p className="mt-2 text-xs font-mono text-slate-600 dark:text-slate-300">
+                    Exact Total: {u45Solutions.diskSol.totalMovement} cylinders (
+                    {u45Solutions.diskSol.points.join(' → ')})
+                  </p>
+                )}
+              </div>
+            </div>
+          ) : (
+            paper.schedProblems.map((prob, idx) => (
+              <SchedulingSolverCard
+                key={prob.id}
+                problemId={prob.id}
+                title={`Scheduling Problem ${idx + 1}: ${SCHED_ALG_SHORT[prob.alg]}`}
+                subtitle={prob.sourceNote}
+                procs={prob.procs}
+                opt={prob.opt}
+                examMode
+                forceReveal={submitted}
+              />
+            ))
+          )}
         </section>
       )}
 

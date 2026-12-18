@@ -2,47 +2,91 @@ import React, { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { FORMULA_SECTIONS } from '../data/formulaSheet';
 
+const U45_SECTION_IDS = new Set([
+  'ch8-deadlocks',
+  'ch9-memory',
+  'ch10-vm',
+  'ch11-storage',
+  'ch12-io',
+]);
+
 export const FormulaSheetView: React.FC = () => {
+  const [scope, setScope] = useState<'u45' | 'all'>('u45');
   const [query, setQuery] = useState('');
 
   const filteredSections = useMemo(() => {
+    const base =
+      scope === 'u45'
+        ? FORMULA_SECTIONS.filter((sec) => U45_SECTION_IDS.has(sec.id))
+        : FORMULA_SECTIONS;
+
     const q = query.trim().toLowerCase();
-    if (!q) return FORMULA_SECTIONS;
-    return FORMULA_SECTIONS.map((sec) => ({
-      ...sec,
-      items: sec.items.filter(
-        (it) =>
-          it.label.toLowerCase().includes(q) ||
-          it.rule.toLowerCase().includes(q) ||
-          sec.title.toLowerCase().includes(q)
-      ),
-    })).filter((sec) => sec.items.length > 0);
-  }, [query]);
+    if (!q) return base;
+    return base
+      .map((sec) => ({
+        ...sec,
+        items: sec.items.filter(
+          (it) =>
+            it.label.toLowerCase().includes(q) ||
+            it.rule.toLowerCase().includes(q) ||
+            sec.title.toLowerCase().includes(q)
+        ),
+      }))
+      .filter((sec) => sec.items.length > 0);
+  }, [scope, query]);
 
   return (
     <div className="min-w-0 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-800">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Quick Pre-Exam Reference
+          <p className="text-xs font-semibold uppercase tracking-wider text-crimson-700 dark:text-crimson-400">
+            Quick Pre-Exam Reference · Units 4–5 (Ch. 8–12)
           </p>
           <h1 className="mt-1 font-display text-2xl font-bold text-slate-900 dark:text-slate-50">
-            Formulas, Rules &amp; Scheduling Conventions
+            Formulas, Rules &amp; Calculation Benchmarks
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            Verify exact Chapters 1–12 definitions and rules before starting a timed mock exam.
+            Verify exact Units 4–5 (Banker&rsquo;s, TLB EAT, Demand Paging, Page Replacement, Disk
+            Scheduling, RAID/MTTDL) formulas or switch to All Chapters 1–12.
           </p>
         </div>
 
-        <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter formulas or keywords..."
-            className="w-full rounded-md border border-slate-300 bg-white py-1.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400"
-          />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex rounded-md border border-slate-300 bg-slate-100 p-0.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800">
+            <button
+              type="button"
+              onClick={() => setScope('u45')}
+              className={`whitespace-nowrap rounded px-2.5 py-1 transition-colors ${
+                scope === 'u45'
+                  ? 'bg-crimson-700 text-white dark:bg-crimson-600'
+                  : 'text-crimson-700 dark:text-crimson-300'
+              }`}
+            >
+              Units 4–5 (Ch. 8–12)
+            </button>
+            <button
+              type="button"
+              onClick={() => setScope('all')}
+              className={`whitespace-nowrap rounded px-2.5 py-1 transition-colors ${
+                scope === 'all'
+                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-950 dark:text-slate-100'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              All (Ch. 1–12)
+            </button>
+          </div>
+
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter formulas or keywords..."
+              className="w-full rounded-md border border-slate-300 bg-white py-1.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400"
+            />
+          </div>
         </div>
       </div>
 

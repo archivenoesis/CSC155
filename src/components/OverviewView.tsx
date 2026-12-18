@@ -285,13 +285,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-400">
               <Calculator className="h-4 w-4" />
-              <span>Exam · Scheduling</span>
+              <span>Exam · Laboratory</span>
             </div>
             <h2 className="mt-2 font-display text-lg font-bold text-slate-900 dark:text-slate-100">
-              Every CPU Algorithm
+              CPU Scheduling Lab
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-              Interactive Gantt builder and CT/TAT/WT/RT solver across all six algorithms,
+              Interactive Gantt builder and CT/TAT/WT/RT solver across all six CPU algorithms,
               plus burst prediction, Amdahl, fork(), and Little’s Law drills.
             </p>
             <div className="mt-3 flex flex-wrap gap-1 font-mono text-[11px] text-slate-600 dark:text-slate-300">
@@ -307,10 +307,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </div>
           <button
             type="button"
-            onClick={() => onNavigate('scheduling')}
+            onClick={() => onNavigate('laboratory')}
             className="mt-5 inline-flex items-center justify-between rounded-md border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm font-semibold text-slate-900 hover:border-slate-400 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600 dark:hover:bg-slate-800/80"
           >
-            <span>Open Scheduling Solver</span>
+            <span>Open Laboratory</span>
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>

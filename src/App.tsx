@@ -7,7 +7,7 @@ import { LessonsView } from './components/LessonsView';
 import { MockExamView } from './components/MockExamView';
 import { OverviewView } from './components/OverviewView';
 import { QuickSheetView } from './components/QuickSheetView';
-import { SchedulingPracticeView } from './components/SchedulingPracticeView';
+import { LaboratoryView } from './components/LaboratoryView';
 import { SchedAlg, TopicId } from './types/exam';
 
 interface PersistedProgress {
@@ -144,7 +144,7 @@ export default function App() {
 
   const handlePracticeSchedulingAlg = (alg: SchedAlg) => {
     setSchedAlg(alg);
-    setSection('scheduling');
+    setSection('laboratory');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -258,8 +258,8 @@ export default function App() {
           />
         )}
 
-        {section === 'scheduling' && (
-          <SchedulingPracticeView
+        {section === 'laboratory' && (
+          <LaboratoryView
             key={`sched-${schedAlg}`}
             solvedProblemIds={progress.solvedSchedIds}
             initialAlg={schedAlg}

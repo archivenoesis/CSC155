@@ -1312,7 +1312,7 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
                       className="inline-flex items-center gap-1.5 rounded-md border border-sky-600 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-900 hover:bg-sky-100 dark:border-sky-700 dark:bg-sky-950/60 dark:text-sky-200 dark:hover:bg-sky-900/60"
                     >
                       <Calculator className="h-3.5 w-3.5" />
-                      <span>Solve {lesson.linkedAlg} Problems</span>
+                      <span>Open {lesson.linkedAlg} Lab</span>
                     </button>
                   )}
                 </div>

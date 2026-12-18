@@ -5,7 +5,7 @@ export type NavSection =
   | 'overview'
   | 'lessons'
   | 'quiz'
-  | 'scheduling'
+  | 'laboratory'
   | 'essay'
   | 'quicksheet'
   | 'formulas'
@@ -22,7 +22,7 @@ const NAV_ITEMS: { id: Exclude<NavSection, 'mock'>; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'lessons', label: 'Lessons' },
   { id: 'quiz', label: 'Quizzes' },
-  { id: 'scheduling', label: 'Scheduling' },
+  { id: 'laboratory', label: 'Laboratory' },
   { id: 'essay', label: 'Essays' },
   { id: 'quicksheet', label: 'Quick Sheet' },
   { id: 'formulas', label: 'Formulas' },

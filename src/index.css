@@ -97,6 +97,25 @@
   );
 }
 
+@keyframes svg-dash-flow {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.svg-flow-line {
+  stroke-dasharray: 6 6;
+  animation: svg-dash-flow 1.2s linear infinite;
+}
+
+.svg-flow-line-slow {
+  stroke-dasharray: 7 7;
+  animation: svg-dash-flow 2s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

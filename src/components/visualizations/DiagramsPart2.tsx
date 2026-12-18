@@ -149,10 +149,10 @@ export function getPart2Diagram(lessonId: string, sIdx: number): React.ReactNode
                 <text x={cx} y="66" textAnchor="middle" className="fill-sky-950 font-mono text-[9.5px] font-bold dark:fill-sky-100">U{i + 1}</text>
               </g>
             ))}
-            <line x1="524" y1="75" x2="554" y2="115" className="stroke-slate-500" strokeWidth="1.5" />
-            <line x1="572" y1="75" x2="554" y2="115" className="stroke-slate-500" strokeWidth="1.5" />
-            <line x1="620" y1="75" x2="636" y2="115" className="stroke-slate-500" strokeWidth="1.5" />
-            <line x1="668" y1="75" x2="636" y2="115" className="stroke-slate-500" strokeWidth="1.5" />
+            <line x1="524" y1="75" x2="551" y2="115" className="stroke-slate-500 dark:stroke-slate-400" strokeWidth="1.5" markerEnd={`url(#${m.arrow})`} />
+            <line x1="572" y1="75" x2="556" y2="115" className="stroke-slate-500 dark:stroke-slate-400" strokeWidth="1.5" markerEnd={`url(#${m.arrow})`} />
+            <line x1="620" y1="75" x2="634" y2="115" className="stroke-slate-500 dark:stroke-slate-400" strokeWidth="1.5" markerEnd={`url(#${m.arrow})`} />
+            <line x1="668" y1="75" x2="639" y2="115" className="stroke-slate-500 dark:stroke-slate-400" strokeWidth="1.5" markerEnd={`url(#${m.arrow})`} />
             {[554, 636].map((cx, i) => (
               <g key={cx}>
                 <circle cx={cx} cy="132" r="15" className="fill-emerald-50 stroke-emerald-500 dark:fill-emerald-950/60 dark:stroke-emerald-400" strokeWidth="1.5" />
@@ -576,10 +576,10 @@ export function getPart2Diagram(lessonId: string, sIdx: number): React.ReactNode
           <svg viewBox="0 0 720 155" className="h-auto w-full" role="img" aria-label="Linux CFS red-black tree">
             <SvgMarkerDefs markerIds={m} />
             {/* Root */}
-            <line x1="360" y1="34" x2="225" y2="76" className="stroke-slate-400" strokeWidth="1.5" />
-            <line x1="360" y1="34" x2="495" y2="76" className="stroke-slate-400" strokeWidth="1.5" />
-            <line x1="225" y1="76" x2="145" y2="118" className="stroke-emerald-500" strokeWidth="2" />
-            <line x1="225" y1="76" x2="290" y2="118" className="stroke-slate-400" strokeWidth="1.5" />
+            <line x1="340" y1="42" x2="246" y2="70" className="stroke-emerald-600 dark:stroke-emerald-400" strokeWidth="2" markerEnd={`url(#${m.arrowEmerald})`} />
+            <line x1="380" y1="42" x2="474" y2="70" className="stroke-slate-400" strokeWidth="1.5" markerEnd={`url(#${m.arrow})`} />
+            <line x1="208" y1="88" x2="164" y2="110" className="stroke-emerald-600 dark:stroke-emerald-400" strokeWidth="2.2" markerEnd={`url(#${m.arrowEmerald})`} />
+            <line x1="242" y1="88" x2="274" y2="108" className="stroke-slate-400" strokeWidth="1.5" markerEnd={`url(#${m.arrow})`} />
 
             <circle cx="360" cy="34" r="21" className="fill-white stroke-slate-400 dark:fill-slate-900 dark:stroke-slate-600" strokeWidth="1.5" />
             <text x="360" y="38" textAnchor="middle" className="fill-slate-900 font-mono text-[10.5px] font-bold dark:fill-slate-100">vr=42</text>

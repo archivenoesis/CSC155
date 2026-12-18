@@ -1,4 +1,5 @@
 import React from 'react';
+import { getAnimatedVectorDiagram } from './AnimatedVectorFlows';
 import { getPart1Diagram } from './DiagramsPart1';
 import { getPart2Diagram } from './DiagramsPart2';
 import { getPart3Diagram } from './DiagramsPart3';
@@ -14,6 +15,7 @@ export const LessonSectionDiagram: React.FC<LessonSectionDiagramProps> = ({
   sectionIndex,
 }) => {
   return (
+    getAnimatedVectorDiagram(lessonId, sectionIndex) ||
     getPart1Diagram(lessonId, sectionIndex) ||
     getPart2Diagram(lessonId, sectionIndex) ||
     getPart3Diagram(lessonId, sectionIndex) ||

@@ -183,7 +183,7 @@ export function getPart1Diagram(lessonId: string, sIdx: number): React.ReactNode
             <rect x="55" y="16" width="165" height="48" rx="6" className="fill-sky-50 stroke-sky-500 dark:fill-sky-950/50 dark:stroke-sky-400" strokeWidth="1.75" />
             <text x="137" y="37" textAnchor="middle" className="fill-sky-950 text-[12px] font-bold dark:fill-sky-100">CPU + Cache</text>
             <text x="137" y="53" textAnchor="middle" className="fill-sky-800 text-[10px] dark:fill-sky-300">Free to run other jobs</text>
-            <line x1="137" y1="64" x2="137" y2="83" className="stroke-slate-400" strokeWidth="1.5" />
+            <line x1="137" y1="64" x2="137" y2="82" className="stroke-slate-500 dark:stroke-slate-400" strokeWidth="1.5" markerEnd={`url(#${m.arrow})`} />
 
             {/* DMA Controller */}
             <rect x="275" y="16" width="175" height="48" rx="6" className="fill-emerald-50 stroke-emerald-500 dark:fill-emerald-950/50 dark:stroke-emerald-400" strokeWidth="1.75" />
@@ -232,11 +232,11 @@ export function getPart1Diagram(lessonId: string, sIdx: number): React.ReactNode
             <rect x="234" y="48" width="80" height="36" rx="5" className="fill-sky-50 stroke-sky-500 dark:fill-sky-950/50 dark:stroke-sky-400" strokeWidth="1.5" />
             <text x="274" y="70" textAnchor="middle" className="fill-sky-950 text-[11px] font-bold dark:fill-sky-100">CPU 2</text>
 
-            <line x1="78" y1="84" x2="78" y2="106" className="stroke-slate-500" strokeWidth="1.5" />
-            <line x1="176" y1="84" x2="176" y2="106" className="stroke-slate-500" strokeWidth="1.5" />
-            <line x1="274" y1="84" x2="274" y2="106" className="stroke-slate-500" strokeWidth="1.5" />
+            <line x1="78" y1="84" x2="78" y2="104" className="stroke-slate-500 dark:stroke-slate-400" strokeWidth="1.5" markerEnd={`url(#${m.arrow})`} />
+            <line x1="176" y1="84" x2="176" y2="104" className="stroke-slate-500 dark:stroke-slate-400" strokeWidth="1.5" markerEnd={`url(#${m.arrow})`} />
+            <line x1="274" y1="84" x2="274" y2="104" className="stroke-slate-500 dark:stroke-slate-400" strokeWidth="1.5" markerEnd={`url(#${m.arrow})`} />
             <rect x="38" y="106" width="276" height="10" rx="3" className="fill-slate-300 dark:fill-slate-700" />
-            <line x1="176" y1="116" x2="176" y2="132" className="stroke-slate-500" strokeWidth="1.5" />
+            <line x1="176" y1="116" x2="176" y2="130" className="stroke-emerald-600 dark:stroke-emerald-400" strokeWidth="1.5" markerEnd={`url(#${m.arrowEmerald})`} />
             <rect x="68" y="132" width="216" height="34" rx="5" className="fill-emerald-50 stroke-emerald-500 dark:fill-emerald-950/50 dark:stroke-emerald-500" strokeWidth="1.5" />
             <text x="176" y="153" textAnchor="middle" className="fill-emerald-950 text-[11px] font-semibold dark:fill-emerald-200">Single Shared Memory (Equal Access)</text>
 
@@ -634,7 +634,7 @@ export function getPart1Diagram(lessonId: string, sIdx: number): React.ReactNode
             <text x="637" y="54" textAnchor="middle" className="fill-slate-800 text-[11.5px] font-bold dark:fill-slate-100">Exit / Done</text>
 
             {/* Feedback loops */}
-            <path d="M 415 76 L 415 112 L 244 112" className="stroke-amber-600 dark:stroke-amber-400" strokeWidth="1.75" fill="none" />
+            <path d="M 415 76 L 415 112 L 287 112" className="stroke-amber-600 dark:stroke-amber-400" strokeWidth="1.75" fill="none" markerEnd={`url(#${m.arrowAmber})`} />
             <rect x="135" y="96" width="150" height="32" rx="5" className="fill-amber-50 stroke-amber-500 dark:fill-amber-950/50 dark:stroke-amber-400" strokeWidth="1.5" />
             <text x="210" y="116" textAnchor="middle" className="fill-amber-950 text-[11px] font-semibold dark:fill-amber-200">I/O Wait Queue</text>
 

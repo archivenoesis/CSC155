@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Columns2,
+  Compass,
   ExternalLink,
   FileText,
   Lightbulb,
@@ -25,6 +26,7 @@ import { formatNum, scheduleProcesses } from '../lib/scheduler';
 import { SchedAlg, TopicId } from '../types/exam';
 import { CustomSelect, CustomSelectOption } from './CustomSelect';
 import { GanttChart } from './GanttChart';
+import { KhanLessonMode } from './KhanLessonMode';
 import { hasLessonAnimation, LessonAnimationPanel } from './LessonAnimations';
 import { LessonSummaryBacktrack } from './LessonSummaryBacktrack';
 import { LessonSectionDiagram } from './visualizations/LessonVectorDiagrams';
@@ -58,6 +60,15 @@ const UNIT_45_SET: ReadonlySet<TopicId> = new Set(['ch8', 'ch9', 'ch10', 'ch11',
 const UNIT_5_TOPICS: ReadonlySet<TopicId> = new Set(['ch9', 'ch10', 'ch11', 'ch12']);
 
 const DEFAULT_U45_LESSON_ID = 'deadlock-char';
+const LESSON_STYLE_KEY = 'csc155-lesson-style';
+
+function readDirectKhanPref(): boolean {
+  try {
+    return localStorage.getItem(LESSON_STYLE_KEY) === 'khan';
+  } catch {
+    return false;
+  }
+}
 
 export const LessonsView: React.FC<LessonsViewProps> = ({
   reviewedIds,
@@ -68,6 +79,7 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
   onOpenLab,
 }) => {
   const [viewMode, setViewMode] = useState<'lessons' | 'comparisons'>('lessons');
+  const [directKhanMode, setDirectKhanMode] = useState<boolean>(readDirectKhanPref);
   const [lessonScope, setLessonScope] = useState<'u45' | 'all'>(() => {
     if (!initialLessonId) return 'u45';
     const found = LESSONS_BANK.find((l) => l.id === initialLessonId);
@@ -76,7 +88,9 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
   const [activeLessonId, setActiveLessonId] = useState<string>(
     initialLessonId || DEFAULT_U45_LESSON_ID
   );
-  const [innerTab, setInnerTab] = useState<'notes' | 'walkthrough' | 'animation'>('notes');
+  const [innerTab, setInnerTab] = useState<'notes' | 'khan' | 'walkthrough' | 'animation'>(
+    () => (readDirectKhanPref() ? 'khan' : 'notes')
+  );
   const [stepIdx, setStepIdx] = useState<number>(0);
   const [pendingSectionIdx, setPendingSectionIdx] = useState<number | null>(null);
   const [visitHistory, setVisitHistory] = useState<string[]>(() => [
@@ -102,6 +116,14 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
   const reviewedSet = useMemo(() => new Set(reviewedIds), [reviewedIds]);
 
   useEffect(() => {
+    try {
+      localStorage.setItem(LESSON_STYLE_KEY, directKhanMode ? 'khan' : 'notes');
+    } catch {
+      // Ignore storage failures
+    }
+  }, [directKhanMode]);
+
+  useEffect(() => {
     if (initialLessonId) {
       setActiveLessonId(initialLessonId);
       const found = LESSONS_BANK.find((l) => l.id === initialLessonId);
@@ -112,9 +134,9 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
         prev[prev.length - 1] === initialLessonId ? prev : [...prev, initialLessonId]
       );
       setViewMode('lessons');
-      setInnerTab('notes');
+      setInnerTab((prev) => (directKhanMode || prev === 'khan' ? 'khan' : 'notes'));
     }
-  }, [initialLessonId]);
+  }, [initialLessonId, directKhanMode]);
 
   useEffect(() => {
     setStepIdx(0);
@@ -123,9 +145,9 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
 
   useEffect(() => {
     if (innerTab === 'animation' && !hasLessonAnimation(lesson)) {
-      setInnerTab('notes');
+      setInnerTab(directKhanMode ? 'khan' : 'notes');
     }
-  }, [lesson, innerTab]);
+  }, [lesson, innerTab, directKhanMode]);
 
   useEffect(() => {
     if (innerTab === 'notes' && pendingSectionIdx !== null) {
@@ -162,9 +184,18 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
   const selectLesson = (id: string) => {
     setActiveLessonId(id);
     setVisitHistory((prev) => (prev[prev.length - 1] === id ? prev : [...prev, id]));
-    setInnerTab('notes');
+    setInnerTab((prev) => (directKhanMode || prev === 'khan' ? 'khan' : 'notes'));
     setStepIdx(0);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const toggleDirectKhanMode = () => {
+    setDirectKhanMode((prev) => {
+      const next = !prev;
+      setViewMode('lessons');
+      setInnerTab(next ? 'khan' : 'notes');
+      return next;
+    });
   };
 
   const handleJumpToSection = (sectionIndex: number) => {
@@ -182,7 +213,7 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
     setVisitHistory((prev) =>
       prev[prev.length - 1] === lessonId ? prev : [...prev, lessonId]
     );
-    setInnerTab('notes');
+    setInnerTab(directKhanMode ? 'khan' : 'notes');
     setViewMode('lessons');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -233,8 +264,8 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
           </div>
         </div>
 
-        {/* Top Mode Toggle: Course Lessons vs All Exam Comparisons */}
-        <div className="mt-4">
+        {/* Top Mode Toggle: Course Lessons vs All Exam Comparisons + Direct Khan Toggle */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <div className="grid w-full grid-cols-1 gap-1 rounded-md border border-slate-300 bg-slate-100 p-0.5 sm:inline-flex sm:w-auto sm:flex-wrap dark:border-slate-700 dark:bg-slate-800">
             <button
               type="button"
@@ -261,6 +292,22 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
               <span>All Exam Comparisons ({COMPARISONS_BANK.length})</span>
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={toggleDirectKhanMode}
+            aria-pressed={directKhanMode}
+            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm ${
+              directKhanMode
+                ? 'border-sky-600 bg-sky-600 text-white dark:border-sky-500 dark:bg-sky-500 dark:text-slate-950'
+                : 'border-slate-300 bg-white text-slate-700 hover:border-sky-500 hover:text-sky-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-sky-400 dark:hover:text-sky-300'
+            }`}
+          >
+            <Compass className="h-4 w-4 shrink-0" />
+            <span>
+              Direct to Khan Style: {directKhanMode ? 'On' : 'Off'}
+            </span>
+          </button>
         </div>
       </div>
 
@@ -783,6 +830,18 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
               <div className="mt-4 flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
                 <button
                   type="button"
+                  onClick={() => setInnerTab('khan')}
+                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    innerTab === 'khan'
+                      ? 'border-sky-600 bg-sky-600 text-white dark:border-sky-500 dark:bg-sky-500 dark:text-slate-950'
+                      : 'border-slate-300 bg-white text-slate-700 hover:border-sky-500 hover:text-sky-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-sky-400 dark:hover:text-sky-300'
+                  }`}
+                >
+                  <Compass className="h-3.5 w-3.5" />
+                  <span>Khan Academy Style</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setInnerTab('notes')}
                   className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${
                     innerTab === 'notes'
@@ -819,6 +878,16 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
                   </button>
                 )}
               </div>
+
+              {/* Khan Academy Guided Mode */}
+              {innerTab === 'khan' && (
+                <KhanLessonMode
+                  lesson={lesson}
+                  isReviewed={reviewedSet.has(lesson.id)}
+                  onToggleReviewed={onToggleReviewed}
+                  onSwitchToFullNotes={() => setInnerTab('notes')}
+                />
+              )}
 
               {/* Notes View */}
               {innerTab === 'notes' && (
@@ -1323,14 +1392,16 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
               )}
 
               {/* End-of-Lesson Summary & Backtrack Index */}
-              <LessonSummaryBacktrack
-                currentLesson={lesson}
-                allLessons={LESSONS_BANK}
-                reviewedSet={reviewedSet}
-                visitHistory={visitHistory}
-                onSelectLesson={selectLesson}
-                onJumpToSection={handleJumpToSection}
-              />
+              {innerTab !== 'khan' && (
+                <LessonSummaryBacktrack
+                  currentLesson={lesson}
+                  allLessons={LESSONS_BANK}
+                  reviewedSet={reviewedSet}
+                  visitHistory={visitHistory}
+                  onSelectLesson={selectLesson}
+                  onJumpToSection={handleJumpToSection}
+                />
+              )}
 
               {/* Bottom Actions: Practice Links & Lesson Prev/Next */}
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
